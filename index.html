@@ -1,0 +1,999 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#FF8A65" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="덧셈놀이" />
+  <title>어린이 덧셈 놀이</title>
+
+  <link rel="icon" href="./icon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="./icon.png" />
+  <link rel="apple-touch-icon" href="./icon.png" />
+  <link rel="manifest" href="./manifest.json" />
+
+  <style>
+    :root {
+      --bg: #FFF9EC;
+      --card: #FFFFFF;
+      --text: #3E2723;
+      --muted: #8D6E63;
+      --accent: #FF7043;
+      --ok: #43A047;
+      --bad: #E53935;
+      --shadow: 0 6px 18px rgba(62, 39, 35, 0.10);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Apple SD Gothic Neo", "Malgun Gothic", "NanumGothic", system-ui, sans-serif;
+      touch-action: manipulation;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 920px;
+      height: 100dvh;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      padding:
+        max(10px, env(safe-area-inset-top))
+        max(12px, env(safe-area-inset-right))
+        max(10px, env(safe-area-inset-bottom))
+        max(12px, env(safe-area-inset-left));
+      gap: clamp(8px, 1.5vh, 14px);
+    }
+
+    .screen {
+      display: none;
+      flex: 1;
+      min-height: 0;
+      flex-direction: column;
+      gap: clamp(8px, 1.5vh, 14px);
+    }
+    .screen.active { display: flex; }
+
+    /* 상단 헤더 */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .brand img {
+      width: clamp(32px, 5vh, 44px);
+      height: clamp(32px, 5vh, 44px);
+      border-radius: 12px;
+      object-fit: cover;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: clamp(1.15rem, 3.2vw, 1.65rem);
+      font-weight: 900;
+      white-space: nowrap;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      border: none;
+      background: var(--card);
+      color: var(--text);
+      font-weight: 800;
+      font-size: clamp(0.85rem, 2.2vw, 1rem);
+      padding: clamp(7px, 1.2vh, 10px) clamp(10px, 2vw, 14px);
+      border-radius: 14px;
+      box-shadow: 0 3px 0 rgba(62,39,35,0.12);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .icon-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(62,39,35,0.12); }
+    .icon-btn.install { background: #FFE082; color: #5D4037; }
+    .hidden { display: none !important; }
+
+    /* 홈 화면 파트 목록 */
+    .part-grid {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 1fr;
+      grid-template-rows: repeat(3, 1fr);
+      gap: clamp(10px, 1.8vh, 16px);
+    }
+
+    .part-card {
+      position: relative;
+      border: 3px solid transparent;
+      border-radius: 22px;
+      background: var(--card);
+      box-shadow: var(--shadow);
+      padding: clamp(12px, 2.2vh, 22px) clamp(14px, 3vw, 24px);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      cursor: pointer;
+      text-align: left;
+      overflow: hidden;
+      transition: transform 0.12s ease;
+    }
+    .part-card:active:not(.closed) { transform: scale(0.98); }
+    .part-card.closed {
+      opacity: 0.65;
+      filter: grayscale(0.35);
+      cursor: not-allowed;
+    }
+
+    .part-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .part-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .part-emoji {
+      font-size: clamp(1.7rem, 4.5vh, 2.6rem);
+      line-height: 1;
+    }
+    .part-title {
+      font-size: clamp(1.05rem, 2.8vw, 1.45rem);
+      font-weight: 900;
+      margin: 0 0 3px 0;
+    }
+    .part-example {
+      display: inline-block;
+      font-size: clamp(0.9rem, 2.4vw, 1.15rem);
+      font-weight: 800;
+      padding: 2px 10px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.85);
+    }
+
+    .part-status {
+      font-size: clamp(0.95rem, 2.5vw, 1.2rem);
+      font-weight: 900;
+      white-space: nowrap;
+    }
+
+    .bar-track {
+      width: 100%;
+      height: clamp(10px, 1.6vh, 14px);
+      background: rgba(0, 0, 0, 0.08);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 8px;
+    }
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+
+    .closed-stamp {
+      position: absolute;
+      right: 16px;
+      top: 50%;
+      transform: translateY(-50%) rotate(-10deg);
+      border: 4px solid #D32F2F;
+      color: #D32F2F;
+      background: rgba(255,255,255,0.92);
+      font-size: clamp(1.1rem, 3vw, 1.5rem);
+      font-weight: 900;
+      padding: 4px 14px;
+      border-radius: 12px;
+      letter-spacing: 2px;
+      pointer-events: none;
+    }
+
+    /* 게임 화면 */
+    .game-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .part-badge {
+      padding: 5px 12px;
+      border-radius: 999px;
+      color: #fff;
+      font-weight: 900;
+      font-size: clamp(0.85rem, 2.2vw, 1.05rem);
+      white-space: nowrap;
+    }
+    .counter-pill {
+      background: var(--card);
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-weight: 900;
+      font-size: clamp(0.9rem, 2.3vw, 1.1rem);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+      white-space: nowrap;
+    }
+
+    .game-progress {
+      flex-shrink: 0;
+      height: clamp(8px, 1.2vh, 12px);
+      background: rgba(62,39,35,0.1);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .game-progress-fill {
+      height: 100%;
+      width: 0%;
+      transition: width 0.3s ease;
+      border-radius: 999px;
+    }
+
+    .play-area {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      gap: clamp(10px, 1.8vh, 16px);
+    }
+
+    .question-card {
+      flex: 1;
+      min-height: 0;
+      background: var(--card);
+      border-radius: 26px;
+      box-shadow: var(--shadow);
+      padding: clamp(12px, 2.2vh, 24px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(10px, 2vh, 18px);
+    }
+
+    .equation {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: nowrap;
+      gap: clamp(5px, 1.6vw, 14px);
+      font-size: clamp(2.1rem, 8.5vw, 4.4rem);
+      font-weight: 900;
+      line-height: 1;
+    }
+    .equation.compact {
+      font-size: clamp(1.55rem, 6.2vw, 3.5rem);
+      gap: clamp(4px, 1.2vw, 10px);
+    }
+
+    .eq-op { color: var(--muted); }
+
+    .ans-box {
+      min-width: clamp(54px, 14vw, 96px);
+      height: clamp(54px, 12vh, 88px);
+      padding: 0 10px;
+      border-radius: 18px;
+      border: 4px dashed var(--accent);
+      background: #FFF8E1;
+      color: var(--accent);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+    .equation.compact .ans-box {
+      min-width: clamp(46px, 12vw, 82px);
+      height: clamp(48px, 10.5vh, 78px);
+    }
+    .ans-box.filled {
+      border-style: solid;
+      color: var(--text);
+      background: #FFFDE7;
+    }
+    .ans-box.ok {
+      border-style: solid;
+      border-color: var(--ok);
+      background: #E8F5E9;
+      color: var(--ok);
+      transform: scale(1.08);
+    }
+    .ans-box.bad {
+      border-style: solid;
+      border-color: var(--bad);
+      background: #FFEBEE;
+      color: var(--bad);
+      animation: shake 0.35s ease;
+    }
+
+    .feedback {
+      min-height: 1.5em;
+      font-size: clamp(1rem, 2.8vw, 1.35rem);
+      font-weight: 900;
+      text-align: center;
+      color: var(--muted);
+    }
+    .feedback.ok { color: var(--ok); }
+    .feedback.bad { color: var(--bad); }
+
+    /* 키패드 */
+    .keypad {
+      flex: 1.25;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(4, 1fr);
+      gap: clamp(7px, 1.3vh, 12px);
+    }
+
+    .key {
+      border: none;
+      border-radius: 18px;
+      background: var(--card);
+      color: var(--text);
+      font-size: clamp(1.5rem, 4.5vh, 2.4rem);
+      font-weight: 900;
+      box-shadow: 0 5px 0 rgba(62,39,35,0.14);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.06s ease;
+    }
+    .key:active {
+      transform: translateY(4px);
+      box-shadow: 0 1px 0 rgba(62,39,35,0.14);
+    }
+    .key.del {
+      background: #ECEFF1;
+      color: #455A64;
+      font-size: clamp(1.2rem, 3.4vh, 1.8rem);
+    }
+    .key.submit {
+      background: #66BB6A;
+      color: #FFFFFF;
+      font-size: clamp(1.15rem, 3.2vh, 1.65rem);
+      box-shadow: 0 5px 0 #388E3C;
+    }
+    .key.submit:active { box-shadow: 0 1px 0 #388E3C; }
+
+    /* 축하 모달 & 폭죽 캔버스 */
+    #confettiCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 90;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(62, 39, 35, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 100;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      width: 100%;
+      max-width: 390px;
+      background: #FFFDF7;
+      border-radius: 28px;
+      padding: 28px 22px;
+      text-align: center;
+      box-shadow: 0 14px 36px rgba(0,0,0,0.25);
+      animation: popIn 0.35s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+    }
+    .modal-trophy {
+      font-size: 4.2rem;
+      line-height: 1;
+      margin-bottom: 10px;
+      animation: bounce 0.9s infinite alternate;
+    }
+    .modal h2 {
+      margin: 0 0 8px 0;
+      font-size: 1.6rem;
+      color: #E65100;
+    }
+    .modal p {
+      margin: 0 0 20px 0;
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #5D4037;
+      line-height: 1.5;
+    }
+    .modal-btn {
+      width: 100%;
+      border: none;
+      border-radius: 16px;
+      padding: 14px;
+      background: #FF7043;
+      color: #fff;
+      font-size: 1.15rem;
+      font-weight: 900;
+      box-shadow: 0 4px 0 #D84315;
+      cursor: pointer;
+    }
+    .modal-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #D84315; }
+
+    /* 가로 화면(태블릿·모바일 가로) 대응 */
+    @media (orientation: landscape) and (min-width: 600px) {
+      .part-grid {
+        grid-template-columns: repeat(3, 1fr);
+        grid-template-rows: 1fr;
+      }
+      .part-head {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .play-area {
+        flex-direction: row;
+        align-items: stretch;
+      }
+      .question-card { flex: 1.15; }
+      .keypad {
+        flex: 0.95;
+        max-width: 380px;
+      }
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-8px); }
+      75% { transform: translateX(8px); }
+    }
+    @keyframes popIn {
+      from { transform: scale(0.75); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+    @keyframes bounce {
+      from { transform: translateY(0); }
+      to { transform: translateY(-10px); }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- 홈 화면 -->
+    <section id="homeScreen" class="screen active">
+      <header class="topbar">
+        <div class="brand">
+          <img src="./icon.png" alt="아이콘" onerror="this.style.display='none'" />
+          <h1>어린이 덧셈 놀이</h1>
+        </div>
+        <div class="top-actions">
+          <button id="installBtn" class="icon-btn install hidden" type="button">📲 앱 설치</button>
+          <button id="soundHomeBtn" class="icon-btn" type="button">🔊 소리</button>
+        </div>
+      </header>
+      <main id="partGrid" class="part-grid"></main>
+    </section>
+
+    <!-- 게임 화면 -->
+    <section id="gameScreen" class="screen">
+      <header class="topbar">
+        <button id="backBtn" class="icon-btn" type="button">← 홈</button>
+        <div class="game-meta">
+          <span id="partBadge" class="part-badge"></span>
+          <span id="counterPill" class="counter-pill">0 / 0</span>
+        </div>
+        <button id="soundGameBtn" class="icon-btn" type="button">🔊</button>
+      </header>
+
+      <div class="game-progress">
+        <div id="gameProgressFill" class="game-progress-fill"></div>
+      </div>
+
+      <main class="play-area">
+        <div class="question-card">
+          <div id="equation" class="equation"></div>
+          <div id="feedback" class="feedback">정답을 눌러 보세요!</div>
+        </div>
+        <div id="keypad" class="keypad" aria-label="숫자 키패드"></div>
+      </main>
+    </section>
+  </div>
+
+  <!-- 축하 폭죽 & 모달 -->
+  <canvas id="confettiCanvas" class="hidden"></canvas>
+
+  <div id="celebrateModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-trophy">🏆</div>
+      <h2>우와! 덱 완성!</h2>
+      <p id="celebrateDesc"></p>
+      <button id="celebrateCloseBtn" class="modal-btn" type="button">홈으로 돌아가기</button>
+    </div>
+  </div>
+
+  <div id="iosModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-trophy">📲</div>
+      <h2>홈 화면에 앱 추가</h2>
+      <p>Safari 하단(또는 상단)의 <b>공유 버튼(□↑)</b>을 누른 뒤<br /><b>'홈 화면에 추가'</b>를 선택해 주세요!</p>
+      <button id="iosCloseBtn" class="modal-btn" type="button">확인</button>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      // ===== 파이프(|) 문자열 압축 데이터 =====
+      const P_TITLES   = '한 자릿수 덧셈|빈칸 채우기|등호 완성하기'.split('|');
+      const P_EXAMPLES = '3 + 5 = ?|3 + ? = 8|3 + 5 = 2 + ?'.split('|');
+      const P_ICONS    = '🍎|🧩|⚖️'.split('|');
+      const P_COLORS   = '#FF7043|#42A5F5|#AB47BC'.split('|');
+      const P_BGS      = '#FFF3E0|#E3F2FD|#F3E5F5'.split('|');
+      const KEYS       = '1|2|3|4|5|6|7|8|9|지우기|0|확인'.split('|');
+      const PRAISES    = '정답이에요! 🎉|참 잘했어요! ⭐|최고예요! 👍|대단해요! 🌟|멋져요! 🎈|짝짝짝! 👏'.split('|');
+      const RETRIES    = '다시 한번 생각해 볼까요?|조금만 더 힘내요!|천천히 세어 볼까요?'.split('|');
+      const CONF_COLS  = '#FF5252|#FFD740|#69F0AE|#40C4FF|#E040FB|#FFAB40'.split('|');
+      const FANFARE_HZ = '523.25|659.25|783.99|1046.50|783.99|1046.50'.split('|').map(Number);
+      const FANFARE_MS = '120|120|120|220|120|420'.split('|').map(Number);
+
+      // ===== 덱 생성 (모든 경우의 수, 중복 출제 없음, 앱 재시작 시 초기화) =====
+      function shuffle(arr) {
+        for (let i = arr.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+      }
+
+      function buildDeck(type) {
+        const list = [];
+        if (type === 0) {
+          // 파트 1: a + b = ? (1~9 + 1~9 = 81문항)
+          for (let a = 1; a <= 9; a++) {
+            for (let b = 1; b <= 9; b++) {
+              list.push({ a, b, ans: a + b });
+            }
+          }
+        } else if (type === 1) {
+          // 파트 2: a + ? = c (a: 1~9, ?: 1~9 = 81문항)
+          for (let a = 1; a <= 9; a++) {
+            for (let b = 1; b <= 9; b++) {
+              list.push({ a, c: a + b, ans: b });
+            }
+          }
+        } else {
+          // 파트 3: a + b = c + ? (a, b, c, ? 모두 1~9, 좌우 동일식 c===a 제외 = 408문항)
+          for (let a = 1; a <= 9; a++) {
+            for (let b = 1; b <= 9; b++) {
+              for (let c = 1; c <= 9; c++) {
+                const d = a + b - c;
+                if (d >= 1 && d <= 9 && c !== a) {
+                  list.push({ a, b, c, ans: d });
+                }
+              }
+            }
+          }
+        }
+        return shuffle(list);
+      }
+
+      // 메모리 내 상태 (종료 후 재시작해야 초기화)
+      const parts = [0, 1, 2].map((id) => {
+        const deck = buildDeck(id);
+        return {
+          id,
+          total: deck.length,
+          solved: 0,
+          deck,
+          current: null,
+          closed: false
+        };
+      });
+
+      let activePartId = null;
+      let userInput = '';
+      let isLocked = false;
+      let soundOn = true;
+      let audioCtx = null;
+
+      // ===== Web Audio 사운드 엔진 =====
+      function getAudio() {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        return audioCtx;
+      }
+
+      function playTone(freq, durationMs, type = 'sine', gainVal = 0.14, delaySec = 0) {
+        if (!soundOn) return;
+        const ctx = getAudio();
+        if (!ctx) return;
+        const now = ctx.currentTime + delaySec;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.exponentialRampToValueAtTime(gainVal, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + durationMs / 1000);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + durationMs / 1000 + 0.02);
+      }
+
+      function sfxTap() { playTone(560, 55, 'triangle', 0.08); }
+      function sfxCorrect() {
+        playTone(659.25, 110, 'triangle', 0.16, 0);
+        playTone(880.00, 180, 'triangle', 0.16, 0.09);
+      }
+      function sfxWrong() {
+        playTone(260, 130, 'sine', 0.14, 0);
+        playTone(210, 170, 'sine', 0.12, 0.1);
+      }
+      function sfxFanfare() {
+        let offset = 0;
+        FANFARE_HZ.forEach((hz, idx) => {
+          playTone(hz, FANFARE_MS[idx], 'triangle', 0.18, offset);
+          offset += FANFARE_MS[idx] / 1000;
+        });
+      }
+
+      // ===== DOM 요소 =====
+      const homeScreen = document.getElementById('homeScreen');
+      const gameScreen = document.getElementById('gameScreen');
+      const partGrid = document.getElementById('partGrid');
+      const partBadge = document.getElementById('partBadge');
+      const counterPill = document.getElementById('counterPill');
+      const gameProgressFill = document.getElementById('gameProgressFill');
+      const equationEl = document.getElementById('equation');
+      const feedbackEl = document.getElementById('feedback');
+      const keypadEl = document.getElementById('keypad');
+      const soundHomeBtn = document.getElementById('soundHomeBtn');
+      const soundGameBtn = document.getElementById('soundGameBtn');
+      const backBtn = document.getElementById('backBtn');
+      const confettiCanvas = document.getElementById('confettiCanvas');
+      const celebrateModal = document.getElementById('celebrateModal');
+      const celebrateDesc = document.getElementById('celebrateDesc');
+      const celebrateCloseBtn = document.getElementById('celebrateCloseBtn');
+      const installBtn = document.getElementById('installBtn');
+      const iosModal = document.getElementById('iosModal');
+      const iosCloseBtn = document.getElementById('iosCloseBtn');
+
+      // ===== 화면 렌더링 =====
+      function renderHome() {
+        partGrid.innerHTML = '';
+        parts.forEach((p) => {
+          const pct = Math.round((p.solved / p.total) * 100);
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.className = 'part-card' + (p.closed ? ' closed' : '');
+          card.style.background = P_BGS[p.id];
+          card.style.borderColor = P_COLORS[p.id];
+          card.disabled = p.closed;
+
+          card.innerHTML = `
+            <div class="part-head">
+              <div class="part-title-wrap">
+                <span class="part-emoji">${P_ICONS[p.id]}</span>
+                <div>
+                  <div class="part-title">${P_TITLES[p.id]}</div>
+                  <span class="part-example" style="color:${P_COLORS[p.id]}">${P_EXAMPLES[p.id]}</span>
+                </div>
+              </div>
+              <div class="part-status" style="color:${P_COLORS[p.id]}">${p.solved} / ${p.total}</div>
+            </div>
+            <div class="bar-track">
+              <div class="bar-fill" style="width:${pct}%; background:${P_COLORS[p.id]}"></div>
+            </div>
+            ${p.closed ? '<div class="closed-stamp">마감</div>' : ''}
+          `;
+
+          if (!p.closed) {
+            card.addEventListener('click', () => {
+              sfxTap();
+              startPart(p.id);
+            });
+          }
+          partGrid.appendChild(card);
+        });
+      }
+
+      function renderKeypad() {
+        keypadEl.innerHTML = '';
+        KEYS.forEach((label) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'key';
+          if (label === '지우기') btn.classList.add('del');
+          if (label === '확인') btn.classList.add('submit');
+          btn.textContent = label;
+          btn.addEventListener('click', () => handleKey(label));
+          keypadEl.appendChild(btn);
+        });
+      }
+
+      function startPart(id) {
+        const p = parts[id];
+        if (p.closed) return;
+        activePartId = id;
+        userInput = '';
+        isLocked = false;
+
+        if (!p.current && p.deck.length > 0) {
+          p.current = p.deck.pop();
+        }
+
+        homeScreen.classList.remove('active');
+        gameScreen.classList.add('active');
+        partBadge.textContent = `${P_ICONS[id]} ${P_TITLES[id]}`;
+        partBadge.style.background = P_COLORS[id];
+        gameProgressFill.style.background = P_COLORS[id];
+        document.documentElement.style.setProperty('--accent', P_COLORS[id]);
+
+        renderGame();
+      }
+
+      function renderGame() {
+        const p = parts[activePartId];
+        const q = p.current;
+        counterPill.textContent = `${p.solved} / ${p.total}`;
+        gameProgressFill.style.width = `${(p.solved / p.total) * 100}%`;
+
+        equationEl.classList.toggle('compact', p.id === 2);
+        const boxHtml = `<span id="ansBox" class="ans-box${userInput ? ' filled' : ''}">${userInput || '?'}</span>`;
+
+        if (p.id === 0) {
+          equationEl.innerHTML = `<span>${q.a}</span><span class="eq-op">+</span><span>${q.b}</span><span class="eq-op">=</span>${boxHtml}`;
+        } else if (p.id === 1) {
+          equationEl.innerHTML = `<span>${q.a}</span><span class="eq-op">+</span>${boxHtml}<span class="eq-op">=</span><span>${q.c}</span>`;
+        } else {
+          equationEl.innerHTML = `<span>${q.a}</span><span class="eq-op">+</span><span>${q.b}</span><span class="eq-op">=</span><span>${q.c}</span><span class="eq-op">+</span>${boxHtml}`;
+        }
+
+        feedbackEl.className = 'feedback';
+        feedbackEl.textContent = '정답을 눌러 보세요!';
+      }
+
+      function updateAnsBox() {
+        const box = document.getElementById('ansBox');
+        if (!box) return;
+        box.textContent = userInput || '?';
+        box.className = 'ans-box' + (userInput ? ' filled' : '');
+      }
+
+      function handleKey(label) {
+        if (isLocked || activePartId === null) return;
+
+        if (label === '지우기') {
+          sfxTap();
+          userInput = userInput.slice(0, -1);
+          updateAnsBox();
+          return;
+        }
+
+        if (label === '확인') {
+          checkAnswer();
+          return;
+        }
+
+        // 숫자 입력 (최대 2자리)
+        sfxTap();
+        if (userInput.length < 2) {
+          userInput = userInput === '0' ? label : userInput + label;
+          updateAnsBox();
+        }
+      }
+
+      function checkAnswer() {
+        const p = parts[activePartId];
+        const box = document.getElementById('ansBox');
+
+        if (!userInput) {
+          sfxWrong();
+          box.classList.remove('bad');
+          void box.offsetWidth;
+          box.classList.add('bad');
+          feedbackEl.className = 'feedback bad';
+          feedbackEl.textContent = '숫자를 먼저 눌러 주세요!';
+          return;
+        }
+
+        const val = Number(userInput);
+        if (val === p.current.ans) {
+          isLocked = true;
+          sfxCorrect();
+          box.className = 'ans-box ok';
+          feedbackEl.className = 'feedback ok';
+          feedbackEl.textContent = PRAISES[Math.floor(Math.random() * PRAISES.length)];
+
+          p.solved += 1;
+          counterPill.textContent = `${p.solved} / ${p.total}`;
+          gameProgressFill.style.width = `${(p.solved / p.total) * 100}%`;
+
+          setTimeout(() => {
+            if (p.deck.length === 0) {
+              p.current = null;
+              p.closed = true;
+              openCelebration(p);
+            } else {
+              p.current = p.deck.pop();
+              userInput = '';
+              isLocked = false;
+              renderGame();
+            }
+          }, 620);
+        } else {
+          isLocked = true;
+          sfxWrong();
+          box.className = 'ans-box bad';
+          feedbackEl.className = 'feedback bad';
+          feedbackEl.textContent = RETRIES[Math.floor(Math.random() * RETRIES.length)];
+
+          setTimeout(() => {
+            userInput = '';
+            isLocked = false;
+            updateAnsBox();
+          }, 420);
+        }
+      }
+
+      // ===== 축하 이펙트 (폭죽 캔버스 + 팡파르) =====
+      let confettiRaf = null;
+
+      function startConfetti() {
+        confettiCanvas.classList.remove('hidden');
+        const ctx = confettiCanvas.getContext('2d');
+        const dpr = window.devicePixelRatio || 1;
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        confettiCanvas.width = w * dpr;
+        confettiCanvas.height = h * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const pieces = Array.from({ length: 110 }, () => ({
+          x: Math.random() * w,
+          y: -20 - Math.random() * h * 0.6,
+          vx: (Math.random() - 0.5) * 4,
+          vy: 2.5 + Math.random() * 4.5,
+          size: 7 + Math.random() * 8,
+          rot: Math.random() * Math.PI * 2,
+          vrot: (Math.random() - 0.5) * 0.2,
+          color: CONF_COLS[Math.floor(Math.random() * CONF_COLS.length)]
+        }));
+
+        function tick() {
+          ctx.clearRect(0, 0, w, h);
+          pieces.forEach((c) => {
+            c.x += c.vx;
+            c.y += c.vy;
+            c.rot += c.vrot;
+            if (c.y > h + 20) {
+              c.y = -20;
+              c.x = Math.random() * w;
+            }
+            ctx.save();
+            ctx.translate(c.x, c.y);
+            ctx.rotate(c.rot);
+            ctx.fillStyle = c.color;
+            ctx.fillRect(-c.size / 2, -c.size / 2, c.size, c.size * 0.6);
+            ctx.restore();
+          });
+          confettiRaf = requestAnimationFrame(tick);
+        }
+        tick();
+      }
+
+      function stopConfetti() {
+        if (confettiRaf) cancelAnimationFrame(confettiRaf);
+        confettiRaf = null;
+        confettiCanvas.classList.add('hidden');
+      }
+
+      function openCelebration(part) {
+        sfxFanfare();
+        startConfetti();
+        celebrateDesc.innerHTML = `<b>${P_ICONS[part.id]} ${P_TITLES[part.id]}</b><br />총 ${part.total}문항을 모두 풀었어요!<br />이 파트는 마감되었습니다.`;
+        celebrateModal.classList.add('open');
+      }
+
+      function goHome() {
+        stopConfetti();
+        celebrateModal.classList.remove('open');
+        activePartId = null;
+        userInput = '';
+        isLocked = false;
+        gameScreen.classList.remove('active');
+        homeScreen.classList.add('active');
+        renderHome();
+      }
+
+      // ===== 소리 토글 =====
+      function toggleSound() {
+        soundOn = !soundOn;
+        soundHomeBtn.textContent = soundOn ? '🔊 소리' : '🔇 음소거';
+        soundGameBtn.textContent = soundOn ? '🔊' : '🔇';
+        if (soundOn) sfxTap();
+      }
+
+      soundHomeBtn.addEventListener('click', toggleSound);
+      soundGameBtn.addEventListener('click', toggleSound);
+      backBtn.addEventListener('click', () => { sfxTap(); goHome(); });
+      celebrateCloseBtn.addEventListener('click', () => { sfxTap(); goHome(); });
+      iosCloseBtn.addEventListener('click', () => iosModal.classList.remove('open'));
+
+      // ===== PWA 설치 버튼 & 서비스 워커 등록 =====
+      let deferredPrompt = null;
+      const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+      const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+
+      if (isIos && !isStandalone) {
+        installBtn.classList.remove('hidden');
+      }
+
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+        installBtn.classList.remove('hidden');
+      });
+
+      window.addEventListener('appinstalled', () => {
+        deferredPrompt = null;
+        installBtn.classList.add('hidden');
+      });
+
+      installBtn.addEventListener('click', async () => {
+        if (deferredPrompt) {
+          deferredPrompt.prompt();
+          await deferredPrompt.userChoice;
+          deferredPrompt = null;
+          installBtn.classList.add('hidden');
+        } else if (isIos) {
+          iosModal.classList.add('open');
+        }
+      });
+
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(() => {});
+        });
+      }
+
+      renderKeypad();
+      renderHome();
+    })();
+  </script>
+</body>
+</html>

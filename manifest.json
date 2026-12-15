@@ -1,0 +1,25 @@
+{
+  "name": "어린이 덧셈 놀이",
+  "short_name": "덧셈놀이",
+  "description": "태블릿과 모바일에서 즐기는 한 자릿수 덧셈 놀이 게임",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#FFF9EC",
+  "theme_color": "#FF8A65",
+  "icons": [
+    {
+      "src": "./icon.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
