@@ -139,7 +139,7 @@
       border-radius: 22px;
       background: var(--card);
       box-shadow: var(--shadow);
-      padding: clamp(12px, 2.2vh, 22px) clamp(14px, 3vw, 24px);
+      padding: clamp(14px, 2.5vh, 24px) clamp(16px, 3vw, 24px);
       display: flex;
       flex-direction: column;
       justify-content: space-between;
@@ -164,29 +164,21 @@
     .part-title-wrap {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 12px;
       min-width: 0;
     }
     .part-emoji {
-      font-size: clamp(1.7rem, 4.5vh, 2.6rem);
+      font-size: clamp(1.9rem, 5vh, 2.8rem);
       line-height: 1;
     }
     .part-title {
-      font-size: clamp(1.05rem, 2.8vw, 1.45rem);
+      font-size: clamp(1.15rem, 3.2vw, 1.6rem);
       font-weight: 900;
-      margin: 0 0 3px 0;
-    }
-    .part-example {
-      display: inline-block;
-      font-size: clamp(0.9rem, 2.4vw, 1.15rem);
-      font-weight: 800;
-      padding: 2px 10px;
-      border-radius: 999px;
-      background: rgba(255,255,255,0.85);
+      margin: 0;
     }
 
     .part-status {
-      font-size: clamp(0.95rem, 2.5vw, 1.2rem);
+      font-size: clamp(1rem, 2.6vw, 1.25rem);
       font-weight: 900;
       white-space: nowrap;
     }
@@ -461,6 +453,7 @@
       .part-head {
         flex-direction: column;
         align-items: flex-start;
+        gap: 12px;
       }
       .play-area {
         flex-direction: row;
@@ -555,7 +548,6 @@
     (() => {
       // ===== 파이프(|) 문자열 압축 데이터 =====
       const P_TITLES   = '한 자릿수 덧셈|빈칸 채우기|등호 완성하기'.split('|');
-      const P_EXAMPLES = '3 + 5 = ?|3 + ? = 8|3 + 5 = 2 + ?'.split('|');
       const P_ICONS    = '🍎|🧩|⚖️'.split('|');
       const P_COLORS   = '#FF7043|#42A5F5|#AB47BC'.split('|');
       const P_BGS      = '#FFF3E0|#E3F2FD|#F3E5F5'.split('|');
@@ -566,7 +558,9 @@
       const FANFARE_HZ = '523.25|659.25|783.99|1046.50|783.99|1046.50'.split('|').map(Number);
       const FANFARE_MS = '120|120|120|220|120|420'.split('|').map(Number);
 
-      // ===== 덱 생성 (모든 경우의 수, 중복 출제 없음, 앱 재시작 시 초기화) =====
+      // ===== 덱 생성 (교환법칙 중복 제거 + 자유로운 위치 배정) =====
+      const coin = () => Math.random() < 0.5;
+
       function shuffle(arr) {
         for (let i = arr.length - 1; i > 0; i--) {
           const j = Math.floor(Math.random() * (i + 1));
@@ -578,27 +572,50 @@
       function buildDeck(type) {
         const list = [];
         if (type === 0) {
-          // 파트 1: a + b = ? (1~9 + 1~9 = 81문항)
+          // 파트 1: 한 자릿수 덧셈 (1<=a<=b<=9 -> 45문항)
+          // 출력 형태: x + y = ? 또는 ? = x + y
           for (let a = 1; a <= 9; a++) {
-            for (let b = 1; b <= 9; b++) {
-              list.push({ a, b, ans: a + b });
+            for (let b = a; b <= 9; b++) {
+              const swapAdd = coin();
+              list.push({
+                x: swapAdd ? b : a,
+                y: swapAdd ? a : b,
+                swapSide: coin(),
+                ans: a + b
+              });
             }
           }
         } else if (type === 1) {
-          // 파트 2: a + ? = c (a: 1~9, ?: 1~9 = 81문항)
+          // 파트 2: 빈칸 채우기 (a: 1~9, ?: 1~9 -> 81문항)
+          // 출력 형태: a + ? = c, ? + a = c, c = a + ?, c = ? + a
           for (let a = 1; a <= 9; a++) {
             for (let b = 1; b <= 9; b++) {
-              list.push({ a, c: a + b, ans: b });
+              list.push({
+                a,
+                c: a + b,
+                ans: b,
+                swapAdd: coin(),
+                swapSide: coin()
+              });
             }
           }
         } else {
-          // 파트 3: a + b = c + ? (a, b, c, ? 모두 1~9, 좌우 동일식 c===a 제외 = 408문항)
+          // 파트 3: 등호 완성하기 (1<=a<=b<=9, c: 1~9, d=a+b-c: 1~9, c!==a && c!==b -> 184문항)
+          // 출력 형태: x+y=c+?, x+y=?+c, c+?=x+y, ?+c=x+y
           for (let a = 1; a <= 9; a++) {
-            for (let b = 1; b <= 9; b++) {
+            for (let b = a; b <= 9; b++) {
               for (let c = 1; c <= 9; c++) {
                 const d = a + b - c;
                 if (d >= 1 && d <= 9 && c !== a && c !== b) {
-                  list.push({ a, b, c, ans: d });
+                  const swapPair = coin();
+                  list.push({
+                    x: swapPair ? b : a,
+                    y: swapPair ? a : b,
+                    c,
+                    ans: d,
+                    swapBlank: coin(),
+                    swapSide: coin()
+                  });
                 }
               }
             }
@@ -708,10 +725,7 @@
             <div class="part-head">
               <div class="part-title-wrap">
                 <span class="part-emoji">${P_ICONS[p.id]}</span>
-                <div>
-                  <div class="part-title">${P_TITLES[p.id]}</div>
-                  <span class="part-example" style="color:${P_COLORS[p.id]}">${P_EXAMPLES[p.id]}</span>
-                </div>
+                <div class="part-title">${P_TITLES[p.id]}</div>
               </div>
               <div class="part-status" style="color:${P_COLORS[p.id]}">${p.solved} / ${p.total}</div>
             </div>
@@ -774,13 +788,29 @@
 
         equationEl.classList.toggle('compact', p.id === 2);
         const boxHtml = `<span id="ansBox" class="ans-box${userInput ? ' filled' : ''}">${userInput || '?'}</span>`;
+        const op = (s) => `<span class="eq-op">${s}</span>`;
+        const num = (n) => `<span>${n}</span>`;
 
         if (p.id === 0) {
-          equationEl.innerHTML = `<span>${q.a}</span><span class="eq-op">+</span><span>${q.b}</span><span class="eq-op">=</span>${boxHtml}`;
+          const sumSide = `${num(q.x)}${op('+')}${num(q.y)}`;
+          equationEl.innerHTML = q.swapSide
+            ? `${boxHtml}${op('=')}${sumSide}`
+            : `${sumSide}${op('=')}${boxHtml}`;
         } else if (p.id === 1) {
-          equationEl.innerHTML = `<span>${q.a}</span><span class="eq-op">+</span>${boxHtml}<span class="eq-op">=</span><span>${q.c}</span>`;
+          const exprSide = q.swapAdd
+            ? `${boxHtml}${op('+')}${num(q.a)}`
+            : `${num(q.a)}${op('+')}${boxHtml}`;
+          equationEl.innerHTML = q.swapSide
+            ? `${num(q.c)}${op('=')}${exprSide}`
+            : `${exprSide}${op('=')}${num(q.c)}`;
         } else {
-          equationEl.innerHTML = `<span>${q.a}</span><span class="eq-op">+</span><span>${q.b}</span><span class="eq-op">=</span><span>${q.c}</span><span class="eq-op">+</span>${boxHtml}`;
+          const fullSide = `${num(q.x)}${op('+')}${num(q.y)}`;
+          const blankSide = q.swapBlank
+            ? `${boxHtml}${op('+')}${num(q.c)}`
+            : `${num(q.c)}${op('+')}${boxHtml}`;
+          equationEl.innerHTML = q.swapSide
+            ? `${blankSide}${op('=')}${fullSide}`
+            : `${fullSide}${op('=')}${blankSide}`;
         }
 
         feedbackEl.className = 'feedback';
@@ -809,7 +839,6 @@
           return;
         }
 
-        // 숫자 입력 (최대 2자리)
         sfxTap();
         if (userInput.length < 2) {
           userInput = userInput === '0' ? label : userInput + label;
