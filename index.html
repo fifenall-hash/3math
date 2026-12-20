@@ -24,8 +24,8 @@
       --ok: #43A047;
       --bad: #E53935;
       --shadow: 0 6px 18px rgba(62, 39, 35, 0.10);
-      --cell: clamp(18px, min(5.4vh, 8.2vw), 46px);
-      --bgap: clamp(2px, 0.55vh, 5px);
+      --cell: clamp(18px, min(5.4vh, 8.2vw), 44px);
+      --bgap: clamp(2px, 0.5vh, 4px);
     }
 
     * {
@@ -49,7 +49,7 @@
 
     .app {
       width: 100%;
-      max-width: 960px;
+      max-width: 980px;
       height: 100dvh;
       margin: 0 auto;
       display: flex;
@@ -348,23 +348,23 @@
       background: var(--card);
       border-radius: 24px;
       box-shadow: var(--shadow);
-      padding: clamp(10px, 2vh, 20px) clamp(10px, 2.4vw, 22px);
+      padding: clamp(8px, 1.6vh, 18px) clamp(8px, 2vw, 20px);
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: space-between;
-      gap: clamp(6px, 1.4vh, 14px);
+      gap: clamp(6px, 1.2vh, 12px);
     }
 
     .anim-eq-box {
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 4px;
+      gap: 3px;
       flex-shrink: 0;
     }
     .anim-eq {
-      font-size: clamp(1.35rem, min(4.6vh, 6.2vw), 2.8rem);
+      font-size: clamp(1.3rem, min(4.2vh, 5.8vw), 2.6rem);
       font-weight: 900;
       color: var(--text);
       text-align: center;
@@ -372,8 +372,9 @@
     }
     .anim-eq .hl-ten { color: #E53935; }
     .anim-eq .hl-ans { color: #2E7D32; }
+    .anim-eq .hl-sub { color: var(--muted); font-size: 0.78em; }
     .anim-hint {
-      font-size: clamp(0.82rem, min(2.2vh, 3.2vw), 1.08rem);
+      font-size: clamp(0.8rem, min(2.1vh, 3.1vw), 1.05rem);
       font-weight: 800;
       color: var(--muted);
       min-height: 1.3em;
@@ -387,14 +388,31 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: clamp(10px, 3vw, 34px);
+      gap: clamp(8px, 2vw, 24px);
+    }
+    .block-arena.multi {
+      --cell: clamp(14px, min(5.1vh, 6.1vw), 38px);
+      --bgap: clamp(2px, 0.4vh, 4px);
+    }
+
+    .arena-side {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(6px, 1.5vw, 16px);
     }
 
     .frame-wrap {
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: clamp(5px, 1vh, 10px);
+      gap: clamp(4px, 0.8vh, 8px);
+    }
+
+    .frames-pair {
+      display: flex;
+      align-items: center;
+      gap: clamp(4px, 0.8vw, 8px);
     }
 
     .ten-frame {
@@ -402,28 +420,28 @@
       grid-template-columns: repeat(2, var(--cell));
       grid-template-rows: repeat(5, var(--cell));
       gap: var(--bgap);
-      padding: clamp(6px, 1vh, 10px);
-      border-radius: 16px;
+      padding: clamp(5px, 0.8vh, 8px);
+      border-radius: 14px;
       background: #FFFDF7;
       border: 3px solid #E6D9C6;
       box-shadow: inset 0 2px 6px rgba(62,39,35,0.06);
-      transition: border-color 0.3s ease, box-shadow 0.3s ease, background 0.3s ease;
+      transition: border-color 0.3s ease, box-shadow 0.3s ease, background 0.3s ease, opacity 0.3s ease;
     }
     .ten-frame.is-ten {
       border-color: rgb(255, 0, 0);
       background: #FFF0F0;
-      box-shadow: 0 0 0 4px rgba(255, 0, 0, 0.16);
+      box-shadow: 0 0 0 3px rgba(255, 0, 0, 0.16);
     }
-    .ten-frame.is-mystery {
+    .ten-frame.is-ghost {
       border-style: dashed;
-      border-color: var(--accent);
-      background: #FFF8E1;
+      border-color: #BCAAA4;
+      background: #FFFDF9;
     }
 
     .slot {
       width: var(--cell);
       height: var(--cell);
-      border-radius: clamp(5px, 0.9vh, 9px);
+      border-radius: clamp(4px, 0.8vh, 8px);
       background: rgba(62,39,35,0.045);
       border: 1.5px dashed rgba(62,39,35,0.12);
       position: relative;
@@ -435,20 +453,25 @@
     .block {
       width: 100%;
       height: 100%;
-      border-radius: clamp(5px, 0.9vh, 9px);
+      border-radius: clamp(4px, 0.8vh, 8px);
       border: 1.5px solid rgba(0, 0, 0, 0.16);
       box-shadow:
         inset 0 2px 3px rgba(255, 255, 255, 0.48),
         inset 0 -2px 3px rgba(0, 0, 0, 0.22);
-      transition: background-color 0.38s ease, transform 0.25s ease, opacity 0.2s ease;
+      transition: background-color 0.32s ease, transform 0.25s ease, opacity 0.2s ease;
     }
-    .block.pop { animation: blockPop 0.28s ease; }
+    .block.ghost {
+      opacity: 0.28;
+      border: 1.5px dashed rgba(0, 0, 0, 0.42);
+      box-shadow: none;
+    }
+    .block.pop { animation: blockPop 0.26s ease; }
 
     .flying-block {
       position: fixed;
       z-index: 80;
       pointer-events: none;
-      border-radius: clamp(5px, 0.9vh, 9px);
+      border-radius: clamp(4px, 0.8vh, 8px);
       border: 1.5px solid rgba(0, 0, 0, 0.18);
       box-shadow:
         0 8px 18px rgba(0, 0, 0, 0.25),
@@ -457,24 +480,32 @@
     }
 
     .frame-num {
-      min-width: clamp(46px, 9vw, 68px);
-      padding: 3px 12px;
+      min-width: clamp(40px, 8vw, 62px);
+      padding: 2px 10px;
       border-radius: 999px;
       background: #FFFDF7;
       border: 3px solid #D7CCC8;
-      font-size: clamp(1rem, min(2.8vh, 4.2vw), 1.45rem);
+      font-size: clamp(0.92rem, min(2.6vh, 3.8vw), 1.35rem);
       font-weight: 900;
       text-align: center;
       color: var(--text);
-      transition: border-color 0.3s ease, transform 0.25s ease;
+      transition: border-color 0.3s ease, transform 0.25s ease, opacity 0.3s ease;
+    }
+    .frame-num.is-ghost {
+      border-style: dashed;
+      opacity: 0.72;
     }
     .frame-num.pulse { transform: scale(1.1); }
 
     .arena-op {
-      font-size: clamp(1.6rem, min(5vh, 7vw), 3rem);
+      font-size: clamp(1.35rem, min(4.2vh, 5.8vw), 2.5rem);
       font-weight: 900;
       color: var(--muted);
       flex-shrink: 0;
+      line-height: 1;
+    }
+    .arena-op.eq-op-mid {
+      color: var(--accent);
     }
 
     .anim-controls {
@@ -489,8 +520,8 @@
     .ctrl-btn {
       border: none;
       border-radius: 15px;
-      padding: clamp(9px, 1.5vh, 13px) clamp(12px, 2.6vw, 20px);
-      font-size: clamp(0.88rem, 2.3vw, 1.05rem);
+      padding: clamp(8px, 1.3vh, 12px) clamp(12px, 2.4vw, 18px);
+      font-size: clamp(0.85rem, 2.2vw, 1.02rem);
       font-weight: 900;
       background: var(--card);
       color: var(--text);
@@ -507,6 +538,28 @@
       box-shadow: 0 4px 0 #388E3C;
     }
     .ctrl-btn.primary:active { box-shadow: 0 1px 0 #388E3C; }
+
+    /* 모바일 세로 화면: 4판(빈칸/등호) 애니메이션을 위·아래 2줄로 깔끔하게 배치 */
+    @media (orientation: portrait) and (max-width: 580px) {
+      .block-arena.multi {
+        flex-direction: column;
+        gap: clamp(4px, 1vh, 10px);
+        --cell: clamp(15px, min(4.0vh, 8.6vw), 31px);
+      }
+      .block-arena.multi .arena-op.eq-op-mid {
+        font-size: clamp(1.2rem, 3vh, 1.7rem);
+      }
+    }
+
+    /* 높이가 낮은 모바일 가로 화면 대응 */
+    @media (max-height: 460px) {
+      .anim-stage { padding: 6px 10px; gap: 4px; }
+      .anim-eq { font-size: clamp(1.08rem, 4.4vh, 1.75rem); }
+      .anim-hint { font-size: clamp(0.74rem, 2.8vh, 0.94rem); }
+      .ten-frame { padding: 4px; border-width: 2px; border-radius: 10px; }
+      .frame-num { font-size: 0.85rem; padding: 1px 8px; border-width: 2px; min-width: 34px; }
+      .ctrl-btn { padding: 6px 10px; font-size: 0.8rem; }
+    }
 
     /* ===== 게임 화면 ===== */
     .play-area {
@@ -756,7 +809,7 @@
       to { transform: translateY(-10px); }
     }
     @keyframes blockPop {
-      0% { transform: scale(0.4); opacity: 0.3; }
+      0% { transform: scale(0.45); opacity: 0.2; }
       100% { transform: scale(1); opacity: 1; }
     }
   </style>
@@ -808,17 +861,7 @@
           <div id="animHint" class="anim-hint"></div>
         </div>
 
-        <div class="block-arena">
-          <div class="frame-wrap">
-            <div id="leftFrame" class="ten-frame"></div>
-            <div id="leftNum" class="frame-num">0</div>
-          </div>
-          <div class="arena-op">+</div>
-          <div class="frame-wrap">
-            <div id="rightFrame" class="ten-frame"></div>
-            <div id="rightNum" class="frame-num">0</div>
-          </div>
-        </div>
+        <div id="blockArena" class="block-arena"></div>
 
         <div class="anim-controls">
           <button id="animReplayBtn" class="ctrl-btn" type="button">🔄 다시</button>
@@ -906,6 +949,7 @@
         const idx = Math.max(1, Math.min(10, n)) - 1;
         return `rgb(${BLOCK_RGB[idx]})`;
       };
+      const josa = (n, o, x) => ('013678'.includes(String(n % 10)) ? o : x);
       const coin = () => Math.random() < 0.5;
 
       function shuffle(arr) {
@@ -936,7 +980,6 @@
                 ans: u + b
               });
             }
-            // 애니메이션: u+u, u+(u-1), ..., u+1
             for (let k = u; k >= 1; k--) {
               animItems.push({ mode: 0, a: u, b: k });
             }
@@ -947,7 +990,6 @@
               deck.push({ a: u, c: u + k, ans: k, swapAdd: coin(), swapSide: coin() });
               deck.push({ a: k, c: u + k, ans: u, swapAdd: coin(), swapSide: coin() });
             }
-            // 애니메이션: u+?=2u, u+?=2u-1, ..., u+?=u+1
             for (let k = u; k >= 1; k--) {
               animItems.push({ mode: 1, a: u, b: k, c: u + k });
             }
@@ -971,7 +1013,6 @@
                 }
               }
             }
-            // 애니메이션: u+(u-2)=(u-1)+(u-1), ..., u+1=(u-1)+2
             for (let k = u - 2; k >= 1; k--) {
               animItems.push({ mode: 2, a: u, b: k, c: u - 1, d: k + 1 });
             }
@@ -1040,7 +1081,11 @@
       }
 
       function sfxTap() { playTone(560, 50, 'triangle', 0.08); }
-      function sfxMove() { playTone(740, 85, 'sine', 0.09); }
+      function sfxMove() { playTone(740, 75, 'sine', 0.085); }
+      function sfxStepDone() {
+        playTone(659.25, 95, 'triangle', 0.12, 0);
+        playTone(783.99, 130, 'triangle', 0.12, 0.07);
+      }
       function sfxTen() {
         playTone(523.25, 110, 'triangle', 0.13, 0);
         playTone(659.25, 110, 'triangle', 0.13, 0.07);
@@ -1100,10 +1145,7 @@
       const animStepPill = document.getElementById('animStepPill');
       const animEq = document.getElementById('animEq');
       const animHint = document.getElementById('animHint');
-      const leftFrame = document.getElementById('leftFrame');
-      const rightFrame = document.getElementById('rightFrame');
-      const leftNum = document.getElementById('leftNum');
-      const rightNum = document.getElementById('rightNum');
+      const blockArena = document.getElementById('blockArena');
       const animReplayBtn = document.getElementById('animReplayBtn');
       const animPauseBtn = document.getElementById('animPauseBtn');
       const animSkipBtn = document.getElementById('animSkipBtn');
@@ -1236,58 +1278,131 @@
         }
       }
 
-      // ===== 3. 세로 5칸 블록 시각 애니메이션 =====
+      // ===== 3. 세로 5칸 블록 시각 애니메이션 엔진 =====
       let animRunId = 0;
 
-      // 2열 × 5행 슬롯 생성 (아래→위 5칸 채움: col1=0..4, col2=5..9)
-      function initFrameSlots(frameEl) {
-        frameEl.innerHTML = '';
+      // 2열 × 5행(세로 한 줄 5개, 아래→위 채움) 10칸 프레임 생성
+      function createTenFrameEl() {
+        const frame = document.createElement('div');
+        frame.className = 'ten-frame';
         const slots = [];
         for (let i = 0; i < 10; i++) {
           const s = document.createElement('div');
           s.className = 'slot';
           s.style.gridColumn = String(Math.floor(i / 5) + 1);
           s.style.gridRow = String(5 - (i % 5));
-          frameEl.appendChild(s);
+          frame.appendChild(s);
           slots.push(s);
         }
-        return slots;
+        return { frame, slots };
       }
 
-      const leftSlots = initFrameSlots(leftFrame);
-      const rightSlots = initFrameSlots(rightFrame);
+      // 단일 10칸 블록 박스(프레임 + 숫자 배지)
+      function createBox(doubleFrame = false) {
+        const wrap = document.createElement('div');
+        wrap.className = 'frame-wrap';
+        const f1 = createTenFrameEl();
+        let f2 = null;
+        if (doubleFrame) {
+          const pair = document.createElement('div');
+          pair.className = 'frames-pair';
+          f2 = createTenFrameEl();
+          pair.appendChild(f1.frame);
+          pair.appendChild(f2.frame);
+          wrap.appendChild(pair);
+        } else {
+          wrap.appendChild(f1.frame);
+        }
+        const numEl = document.createElement('div');
+        numEl.className = 'frame-num';
+        numEl.textContent = '0';
+        wrap.appendChild(numEl);
+        return {
+          wrap,
+          f1: f1.frame,
+          f2: f2 ? f2.frame : null,
+          slots: f2 ? [...f1.slots, ...f2.slots] : f1.slots,
+          slots1: f1.slots,
+          slots2: f2 ? f2.slots : [],
+          numEl
+        };
+      }
 
-      function renderFrameBlocks(frameEl, slots, numEl, count, colorNum, opts = {}) {
-        frameEl.classList.toggle('is-ten', count === 10 && !opts.mystery);
-        frameEl.classList.toggle('is-mystery', !!opts.mystery);
-        const col = colorNum ? blockColor(colorNum) : '#D7CCC8';
+      function createOp(txt, cls = '') {
+        const el = document.createElement('div');
+        el.className = 'arena-op' + (cls ? ' ' + cls : '');
+        el.textContent = txt;
+        return el;
+      }
 
-        slots.forEach((slot, idx) => {
+      function fillBox(box, count, opts = {}) {
+        const ghost = !!opts.ghost;
+        const pop = !!opts.pop;
+        const label = opts.label !== undefined ? opts.label : String(count);
+
+        box.f1.classList.toggle('is-ghost', ghost);
+        box.f1.classList.toggle('is-ten', !ghost && count >= 10);
+        if (box.f2) {
+          box.f2.classList.toggle('is-ghost', ghost);
+          box.f2.classList.toggle('hidden', count <= 10 && !opts.keepSecond);
+        }
+
+        const c1Count = Math.min(count, 10);
+        const c2Count = Math.max(0, count - 10);
+        const col1 = count >= 10 ? blockColor(10) : blockColor(count || 1);
+        const col2 = blockColor(c2Count || 1);
+
+        box.slots1.forEach((slot, idx) => {
           slot.innerHTML = '';
-          if (idx < count) {
+          if (idx < c1Count) {
             const b = document.createElement('div');
-            b.className = 'block' + (opts.pop ? ' pop' : '');
-            b.style.backgroundColor = col;
+            b.className = 'block' + (ghost ? ' ghost' : '') + (pop ? ' pop' : '');
+            b.style.backgroundColor = col1;
             slot.appendChild(b);
           }
         });
 
-        numEl.textContent = opts.label !== undefined ? opts.label : String(count);
-        numEl.style.borderColor = count > 0 && !opts.mystery ? col : '#D7CCC8';
+        box.slots2.forEach((slot, idx) => {
+          slot.innerHTML = '';
+          if (idx < c2Count) {
+            const b = document.createElement('div');
+            b.className = 'block' + (ghost ? ' ghost' : '') + (pop ? ' pop' : '');
+            b.style.backgroundColor = col2;
+            slot.appendChild(b);
+          }
+        });
+
+        box.numEl.textContent = label;
+        box.numEl.classList.toggle('is-ghost', ghost);
+        box.numEl.style.borderColor = count > 0 ? col1 : '#D7CCC8';
         if (opts.pulse) {
-          numEl.classList.remove('pulse');
-          void numEl.offsetWidth;
-          numEl.classList.add('pulse');
+          box.numEl.classList.remove('pulse');
+          void box.numEl.offsetWidth;
+          box.numEl.classList.add('pulse');
         }
       }
 
-      function recolorFrame(slots, numEl, count, colorNum) {
-        const col = blockColor(colorNum);
-        slots.forEach((slot, idx) => {
+      function recolorBox(box, count, opts = {}) {
+        const ghost = !!opts.ghost;
+        const col = count >= 10 ? blockColor(10) : blockColor(count || 1);
+        box.f1.classList.toggle('is-ghost', ghost);
+        box.f1.classList.toggle('is-ten', !ghost && count === 10);
+        box.slots1.forEach((slot, idx) => {
           const b = slot.firstElementChild;
-          if (b && idx < count) b.style.backgroundColor = col;
+          if (b && idx < count) {
+            b.classList.toggle('ghost', ghost);
+            b.style.backgroundColor = col;
+          }
         });
-        numEl.style.borderColor = count > 0 ? col : '#D7CCC8';
+        if (opts.label !== undefined) box.numEl.textContent = opts.label;
+        else box.numEl.textContent = String(count);
+        box.numEl.classList.toggle('is-ghost', ghost);
+        box.numEl.style.borderColor = count > 0 ? col : '#D7CCC8';
+        if (opts.pulse) {
+          box.numEl.classList.remove('pulse');
+          void box.numEl.offsetWidth;
+          box.numEl.classList.add('pulse');
+        }
       }
 
       function clearFlyingBlocks() {
@@ -1304,7 +1419,7 @@
 
       async function waitAnim(ms, runId) {
         let elapsed = 0;
-        const tick = 40;
+        const tick = 35;
         while (elapsed < ms) {
           if (runId !== animRunId) return false;
           await new Promise((r) => setTimeout(r, tick));
@@ -1314,13 +1429,19 @@
         return runId === animRunId;
       }
 
-      // 소스 슬롯들의 블록을 타겟 슬롯들로 포물선 비행
-      async function flyBlocks(fromSlots, fromIndices, toSlots, toIndices, colorCss, runId) {
+      // 임의의 소스 슬롯 배열 -> 목적지 슬롯 배열로 블록을 포물선 비행
+      async function flySlotPairs(srcSlots, dstSlots, landColorCss, runId) {
+        const count = Math.min(srcSlots.length, dstSlots.length);
+        if (count === 0) return true;
+
+        const stagger = count >= 5 ? 55 : 85;
+        const dur = count >= 5 ? 420 : 460;
         const flyers = [];
-        for (let i = 0; i < fromIndices.length; i++) {
+
+        for (let i = 0; i < count; i++) {
           if (runId !== animRunId) return false;
-          const srcSlot = fromSlots[fromIndices[i]];
-          const dstSlot = toSlots[toIndices[i]];
+          const srcSlot = srcSlots[i];
+          const dstSlot = dstSlots[i];
           const srcBlock = srcSlot.firstElementChild;
           if (!srcBlock) continue;
 
@@ -1328,6 +1449,7 @@
           const r2 = dstSlot.getBoundingClientRect();
           const dx = r2.left - r1.left;
           const dy = r2.top - r1.top;
+          const flyCol = srcBlock.style.backgroundColor || landColorCss;
 
           srcBlock.style.opacity = '0';
 
@@ -1337,32 +1459,32 @@
           fb.style.top = r1.top + 'px';
           fb.style.width = r1.width + 'px';
           fb.style.height = r1.height + 'px';
-          fb.style.backgroundColor = colorCss;
+          fb.style.backgroundColor = flyCol;
           document.body.appendChild(fb);
 
           sfxMove();
-          const anim = fb.animate([
+          fb.animate([
             { transform: 'translate(0px, 0px) scale(1)' },
-            { transform: `translate(${dx * 0.5}px, ${dy * 0.5 - 24}px) scale(1.16)` },
+            { transform: `translate(${dx * 0.5}px, ${dy * 0.5 - 22}px) scale(1.14)` },
             { transform: `translate(${dx}px, ${dy}px) scale(1)` }
           ], {
-            duration: 480,
+            duration: dur,
             easing: 'cubic-bezier(0.22, 0.85, 0.35, 1)',
             fill: 'forwards'
           });
 
-          flyers.push({ fb, anim, srcSlot, dstSlot });
-          if (i < fromIndices.length - 1) {
-            if (!(await waitAnim(95, runId))) return false;
+          flyers.push({ fb, srcSlot, dstSlot });
+          if (i < count - 1) {
+            if (!(await waitAnim(stagger, runId))) return false;
           }
         }
 
-        if (!(await waitAnim(500, runId))) return false;
+        if (!(await waitAnim(dur + 40, runId))) return false;
         flyers.forEach(({ fb, srcSlot, dstSlot }) => {
           srcSlot.innerHTML = '';
           const landed = document.createElement('div');
           landed.className = 'block';
-          landed.style.backgroundColor = colorCss;
+          landed.style.backgroundColor = landColorCss;
           dstSlot.innerHTML = '';
           dstSlot.appendChild(landed);
           fb.remove();
@@ -1370,116 +1492,203 @@
         return runId === animRunId;
       }
 
+      // ===== 각 파트별 1스텝 시각 애니메이션 =====
       async function runOneStep(item, runId) {
+        blockArena.innerHTML = '';
+
         if (item.mode === 0) {
-          // 파트 1: a + b (예: 9+9 -> 1이 왼쪽으로 넘어가 10+8 = 18)
+          // ── 파트 1: 한 자릿수 덧셈 (a + b) ──
+          blockArena.classList.remove('multi');
           const { a, b } = item;
           const sum = a + b;
+          const boxL = createBox(false);
+          const boxR = createBox(false);
+          blockArena.append(boxL.wrap, createOp('+'), boxR.wrap);
+
           animEq.innerHTML = `${a} + ${b}`;
           animHint.textContent = sum > 10
-            ? `왼쪽을 10으로 만들어 볼까요?`
-            : `두 블록을 하나로 모아 볼까요?`;
+            ? '왼쪽을 10으로 만들어 볼까요?'
+            : '두 블록을 하나로 모아 볼까요?';
 
-          renderFrameBlocks(leftFrame, leftSlots, leftNum, a, a, { pop: true });
-          renderFrameBlocks(rightFrame, rightSlots, rightNum, b, b, { pop: true });
+          fillBox(boxL, a, { pop: true });
+          fillBox(boxR, b, { pop: true });
           if (!(await waitAnim(780, runId))) return false;
 
           const moveCnt = sum > 10 ? (10 - a) : b;
-          const fromIdx = [];
-          const toIdx = [];
+          const src = [];
+          const dst = [];
           for (let i = 0; i < moveCnt; i++) {
-            fromIdx.push(b - 1 - i);
-            toIdx.push(a + i);
+            src.push(boxR.slots1[b - 1 - i]);
+            dst.push(boxL.slots1[a + i]);
           }
 
           if (moveCnt > 0) {
             animHint.textContent = `${moveCnt}개가 왼쪽으로 쏙!`;
-            if (!(await flyBlocks(rightSlots, fromIdx, leftSlots, toIdx, blockColor(b), runId))) return false;
+            if (!(await flySlotPairs(src, dst, blockColor(b), runId))) return false;
           }
 
           const newL = a + moveCnt;
           const newR = b - moveCnt;
-          leftFrame.classList.toggle('is-ten', newL === 10);
-          recolorFrame(leftSlots, leftNum, newL, newL);
-          recolorFrame(rightSlots, rightNum, newR, newR || 1);
-          leftNum.textContent = String(newL);
-          rightNum.textContent = String(newR);
-          leftNum.classList.add('pulse');
+          recolorBox(boxL, newL, { pulse: true });
+          recolorBox(boxR, newR);
           sfxTen();
 
           if (sum > 10) {
             animEq.innerHTML = `${a} + ${b} = <span class="hl-ten">10</span> + ${newR} = <span class="hl-ans">${sum}</span>`;
-            animHint.textContent = `10과 ${newR}이 만나서 ${sum}이 되었어요!`;
+            animHint.textContent = `10과 ${newR}${josa(newR, '이', '가')} 만나서 ${sum}${josa(sum, '이', '가')} 되었어요!`;
           } else {
             animEq.innerHTML = `${a} + ${b} = <span class="hl-ans">${sum}</span>`;
-            animHint.textContent = `모두 합쳐서 ${sum}이에요!`;
+            animHint.textContent = `모두 합쳐서 ${sum}${josa(sum, '이에요', '예요')}!`;
           }
           return await waitAnim(1250, runId);
 
         } else if (item.mode === 1) {
-          // 파트 2: a + ? = c (빈칸 찾기 원리)
+          // ── 파트 2: 빈칸 채우기 (a + ? = c) ──
+          // a와 ?는 반투명으로 등장 -> c에서 a개를 a로 채움 -> 남은 b개를 ?로 넘김
+          blockArena.classList.add('multi');
           const { a, b, c } = item;
+          const leftSide = document.createElement('div');
+          leftSide.className = 'arena-side';
+          const boxA = createBox(false);
+          const boxQ = createBox(false);
+          leftSide.append(boxA.wrap, createOp('+'), boxQ.wrap);
+
+          const boxC = createBox(c > 10);
+          blockArena.append(leftSide, createOp('=', 'eq-op-mid'), boxC.wrap);
+
           animEq.innerHTML = `${a} + <span class="hl-ans">?</span> = ${c}`;
-          animHint.textContent = `${a}에 얼마를 더하면 ${c}가 될까요?`;
+          animHint.textContent = `${c}에서 먼저 ${a}개를 채워 볼까요?`;
 
-          renderFrameBlocks(leftFrame, leftSlots, leftNum, a, a, { pop: true });
-          renderFrameBlocks(rightFrame, rightSlots, rightNum, 0, null, { mystery: true, label: '?' });
-          if (!(await waitAnim(780, runId))) return false;
+          fillBox(boxA, a, { ghost: true, pop: true });
+          fillBox(boxQ, b, { ghost: true, label: '?', pop: true });
+          fillBox(boxC, c, { pop: true });
+          if (!(await waitAnim(900, runId))) return false;
 
-          renderFrameBlocks(rightFrame, rightSlots, rightNum, b, b, { pop: true, pulse: true });
-          animEq.innerHTML = `${a} + <span class="hl-ans">${b}</span> = ${c}`;
-          animHint.textContent = `정답은 ${b}! 직접 합쳐서 확인해 볼까요?`;
-          sfxTap();
-          if (!(await waitAnim(650, runId))) return false;
-
-          const moveCnt = c > 10 ? (10 - a) : b;
-          const fromIdx = [];
-          const toIdx = [];
-          for (let i = 0; i < moveCnt; i++) {
-            fromIdx.push(b - 1 - i);
-            toIdx.push(a + i);
+          // 1단계: c에서 a개를 a 자리로 이동 (끝 인덱스부터 꺼내어 앞쪽에 b개가 깔끔히 남도록)
+          const src1 = [];
+          const dst1 = [];
+          for (let i = 0; i < a; i++) {
+            src1.push(boxC.slots[c - 1 - i]);
+            dst1.push(boxA.slots1[i]);
           }
+          animHint.textContent = `${c}에서 ${a}개를 채워 넣어요!`;
+          if (!(await flySlotPairs(src1, dst1, blockColor(a), runId))) return false;
 
-          if (moveCnt > 0) {
-            if (!(await flyBlocks(rightSlots, fromIdx, leftSlots, toIdx, blockColor(b), runId))) return false;
-          }
+          recolorBox(boxA, a, { ghost: false, pulse: true });
+          // c에는 b개(1~9)가 앞쪽 slots1[0..b-1]에 남음
+          if (boxC.f2) boxC.f2.classList.add('hidden');
+          recolorBox(boxC, b, { ghost: false, label: String(b), pulse: true });
+          sfxStepDone();
 
-          const newL = a + moveCnt;
-          const newR = b - moveCnt;
-          leftFrame.classList.toggle('is-ten', newL === 10);
-          recolorFrame(leftSlots, leftNum, newL, newL);
-          recolorFrame(rightSlots, rightNum, newR, newR || 1);
-          leftNum.textContent = String(newL);
-          rightNum.textContent = String(newR);
-          sfxTen();
-
-          animEq.innerHTML = c > 10
-            ? `${a} + <span class="hl-ans">${b}</span> = <span class="hl-ten">10</span> + ${newR} = ${c}`
-            : `${a} + <span class="hl-ans">${b}</span> = ${c}`;
-          animHint.textContent = `딱 ${c}가 되었어요!`;
-          return await waitAnim(1150, runId);
-
-        } else {
-          // 파트 3: a + b = c + ? (왼쪽 1개가 오른쪽으로 이동 -> 합 유지!)
-          const { a, b, c, d } = item;
-          animEq.innerHTML = `${a} + ${b} = ${c} + <span class="hl-ans">?</span>`;
-          animHint.textContent = `왼쪽에서 1개를 오른쪽으로 옮겨 볼까요?`;
-
-          renderFrameBlocks(leftFrame, leftSlots, leftNum, a, a, { pop: true });
-          renderFrameBlocks(rightFrame, rightSlots, rightNum, b, b, { pop: true });
+          animHint.textContent = `${a}개를 채우고 ${b}개가 남았어요! 이제 ? 자리로 넘겨요.`;
           if (!(await waitAnim(820, runId))) return false;
 
-          if (!(await flyBlocks(leftSlots, [a - 1], rightSlots, [b], blockColor(a), runId))) return false;
+          // 2단계: c에 남은 b개를 ? 자리로 이동
+          const src2 = [];
+          const dst2 = [];
+          for (let i = 0; i < b; i++) {
+            src2.push(boxC.slots1[b - 1 - i]);
+            dst2.push(boxQ.slots1[i]);
+          }
+          if (!(await flySlotPairs(src2, dst2, blockColor(b), runId))) return false;
 
-          recolorFrame(leftSlots, leftNum, c, c);
-          recolorFrame(rightSlots, rightNum, d, d);
-          leftNum.textContent = String(c);
-          rightNum.textContent = String(d);
+          recolorBox(boxQ, b, { ghost: false, label: String(b), pulse: true });
+          recolorBox(boxC, 0, { label: '0' });
+          sfxTen();
+
+          animEq.innerHTML = `${a} + <span class="hl-ans">${b}</span> = ${c}`;
+          animHint.textContent = `남은 ${b}개가 ? 자리에 쏙! 정답은 ${b}${josa(b, '이에요', '예요')}!`;
+          return await waitAnim(1280, runId);
+
+        } else {
+          // ── 파트 3: 등호 완성하기 (a + b = c + ?) ──
+          // a, b는 실선, c와 ?는 반투명으로 등장 -> 왼쪽 a+b 먼저 계산 -> c개를 오른쪽 c에 줌 -> 나머지를 ?에 줌
+          blockArena.classList.add('multi');
+          const { a, b, c, d } = item;
+          const sum = a + b;
+
+          const leftSide = document.createElement('div');
+          leftSide.className = 'arena-side';
+          const boxL1 = createBox(false);
+          const boxL2 = createBox(false);
+          leftSide.append(boxL1.wrap, createOp('+'), boxL2.wrap);
+
+          const rightSide = document.createElement('div');
+          rightSide.className = 'arena-side';
+          const boxR1 = createBox(false);
+          const boxR2 = createBox(false);
+          rightSide.append(boxR1.wrap, createOp('+'), boxR2.wrap);
+
+          blockArena.append(leftSide, createOp('=', 'eq-op-mid'), rightSide);
+
+          animEq.innerHTML = `${a} + ${b} = ${c} + <span class="hl-ans">?</span>`;
+          animHint.textContent = `먼저 왼쪽 ${a} + ${b}${josa(b, '을', '를')} 계산해 볼까요?`;
+
+          fillBox(boxL1, a, { pop: true });
+          fillBox(boxL2, b, { pop: true });
+          fillBox(boxR1, c, { ghost: true, pop: true });
+          fillBox(boxR2, d, { ghost: true, label: '?', pop: true });
+          if (!(await waitAnim(900, runId))) return false;
+
+          // 1단계: 왼쪽 a + b 연산 완료
+          const moveCnt = sum > 10 ? (10 - a) : b;
+          const srcAdd = [];
+          const dstAdd = [];
+          for (let i = 0; i < moveCnt; i++) {
+            srcAdd.push(boxL2.slots1[b - 1 - i]);
+            dstAdd.push(boxL1.slots1[a + i]);
+          }
+          if (moveCnt > 0) {
+            if (!(await flySlotPairs(srcAdd, dstAdd, blockColor(b), runId))) return false;
+          }
+
+          const left1Cnt = a + moveCnt;
+          const left2Cnt = b - moveCnt;
+          recolorBox(boxL1, left1Cnt, { pulse: true });
+          recolorBox(boxL2, left2Cnt);
+          sfxStepDone();
+
+          animEq.innerHTML = `${a} + ${b} <span class="hl-sub">(${sum})</span> = ${c} + <span class="hl-ans">?</span>`;
+          animHint.textContent = sum > 10
+            ? `왼쪽이 10 + ${left2Cnt} = ${sum}${josa(sum, '이', '가')} 되었어요! 이제 ${c}개를 오른쪽에 줘요.`
+            : `왼쪽이 ${sum}${josa(sum, '이', '가')} 되었어요! 이제 ${c}개를 오른쪽에 줘요.`;
+          if (!(await waitAnim(880, runId))) return false;
+
+          // 2단계: sum이 된 왼쪽(boxL1 + boxL2)에서 c개를 오른쪽 boxR1에 줌
+          const leftAll = [...boxL1.slots1, ...boxL2.slots1];
+          const srcGive1 = [];
+          const dstGive1 = [];
+          for (let i = 0; i < c; i++) {
+            srcGive1.push(leftAll[sum - 1 - i]);
+            dstGive1.push(boxR1.slots1[i]);
+          }
+          if (!(await flySlotPairs(srcGive1, dstGive1, blockColor(c), runId))) return false;
+
+          recolorBox(boxR1, c, { ghost: false, pulse: true });
+          // 왼쪽에는 나머지 d개(1~9)가 boxL1[0..d-1]에 깔끔하게 남음
+          recolorBox(boxL1, d, { pulse: true });
+          recolorBox(boxL2, 0);
+          sfxStepDone();
+
+          animHint.textContent = `${c}개를 주고 ${d}개가 남았어요! 나머지를 ? 자리에 줘요.`;
+          if (!(await waitAnim(820, runId))) return false;
+
+          // 3단계: 왼쪽에 남은 d개를 오른쪽 ?(boxR2)에 줌
+          const srcGive2 = [];
+          const dstGive2 = [];
+          for (let i = 0; i < d; i++) {
+            srcGive2.push(boxL1.slots1[d - 1 - i]);
+            dstGive2.push(boxR2.slots1[i]);
+          }
+          if (!(await flySlotPairs(srcGive2, dstGive2, blockColor(d), runId))) return false;
+
+          recolorBox(boxR2, d, { ghost: false, label: String(d), pulse: true });
+          recolorBox(boxL1, 0);
           sfxTen();
 
           animEq.innerHTML = `${a} + ${b} = ${c} + <span class="hl-ans">${d}</span>`;
-          animHint.textContent = `전체 개수는 그대로 ${a + b}! 그래서 ? = ${d}예요!`;
-          return await waitAnim(1250, runId);
+          animHint.textContent = `남은 ${d}개를 ? 자리에 주면 완성! 정답은 ${d}${josa(d, '이에요', '예요')}!`;
+          return await waitAnim(1320, runId);
         }
       }
 
@@ -1841,6 +2050,9 @@
         sfxTap();
         animPaused = !animPaused;
         animPauseBtn.textContent = animPaused ? '▶ 계속' : '⏸ 멈춤';
+        document.querySelectorAll('.flying-block').forEach((el) => {
+          el.getAnimations().forEach((a) => (animPaused ? a.pause() : a.play()));
+        });
       });
       animSkipBtn.addEventListener('click', () => { sfxTap(); startQuiz(); });
 
