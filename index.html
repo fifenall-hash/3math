@@ -364,7 +364,7 @@
       flex-shrink: 0;
     }
     .anim-eq {
-      font-size: clamp(1.3rem, min(4.2vh, 5.8vw), 2.6rem);
+      font-size: clamp(1.25rem, min(4.1vh, 5.5vw), 2.55rem);
       font-weight: 900;
       color: var(--text);
       text-align: center;
@@ -436,7 +436,7 @@
     }
     .ten-frame.is-ghost {
       border-style: dashed;
-      border-color: #BCAAA4;
+      border-color: rgba(141, 110, 99, 0.35);
       background: #FFFDF9;
       box-shadow: none;
     }
@@ -445,8 +445,8 @@
       width: var(--cell);
       height: var(--cell);
       border-radius: clamp(4px, 0.8vh, 8px);
-      background: rgba(62,39,35,0.045);
-      border: 1.5px dashed rgba(62,39,35,0.12);
+      background: rgba(62,39,35,0.04);
+      border: 1.5px dashed rgba(62,39,35,0.11);
       position: relative;
       display: flex;
       align-items: center;
@@ -457,15 +457,17 @@
       width: 100%;
       height: 100%;
       border-radius: clamp(4px, 0.8vh, 8px);
-      border: 1.5px solid rgba(0, 0, 0, 0.16);
+      border: 1.5px solid rgba(0, 0, 0, 0.18);
       box-shadow:
         inset 0 2px 3px rgba(255, 255, 255, 0.48),
-        inset 0 -2px 3px rgba(0, 0, 0, 0.22);
+        inset 0 -2px 3px rgba(0, 0, 0, 0.24);
       transition: background-color 0.32s ease, transform 0.25s ease, opacity 0.2s ease;
     }
+    /* 반투명(더 투명하게 처리하여 남은 실선 블록과 명확히 구분) */
     .block.ghost {
-      opacity: 0.28;
-      border: 1.5px dashed rgba(0, 0, 0, 0.42);
+      opacity: 0.13;
+      filter: saturate(0.55);
+      border: 1.5px dashed rgba(0, 0, 0, 0.28);
       box-shadow: none;
     }
     .block.pop { animation: blockPop 0.26s ease; }
@@ -496,7 +498,7 @@
     }
     .frame-num.is-ghost {
       border-style: dashed;
-      opacity: 0.72;
+      opacity: 0.52;
     }
     .frame-num.pulse { transform: scale(1.1); }
 
@@ -973,7 +975,6 @@
           const animItems = [];
 
           if (type === 0) {
-            // 한 자릿수 덧셈: max(a, b) === u (교환법칙 동일 처리 -> u문항)
             for (let b = 1; b <= u; b++) {
               const swapAdd = coin();
               deck.push({
@@ -987,7 +988,6 @@
               animItems.push({ mode: 0, a: u, b: k });
             }
           } else if (type === 1) {
-            // 빈칸 채우기: max(a, ans) === u (이전 소 단위 숫자 제외 -> 2u-1문항)
             deck.push({ a: u, c: u + u, ans: u, swapAdd: coin(), swapSide: coin() });
             for (let k = 1; k < u; k++) {
               deck.push({ a: u, c: u + k, ans: k, swapAdd: coin(), swapSide: coin() });
@@ -997,7 +997,6 @@
               animItems.push({ mode: 1, a: u, b: k, c: u + k });
             }
           } else {
-            // 등호 완성하기: max(a, b, c, d) === u, 1<=a<=b<=u, c!==a && c!==b
             for (let a = 1; a <= u; a++) {
               for (let b = a; b <= u; b++) {
                 for (let c = 1; c <= u; c++) {
@@ -1300,7 +1299,6 @@
         return { frame, slots };
       }
 
-      // 10칸(또는 20칸) 블록 박스(프레임 + 숫자 배지)
       function createBox(doubleFrame = false) {
         const wrap = document.createElement('div');
         wrap.className = 'frame-wrap';
@@ -1433,14 +1431,15 @@
       }
 
       // 임의의 소스 슬롯 배열 -> 목적지 슬롯 배열로 블록을 포물선 비행
-      // leaveGhost: true이면 출발한 원래 자리에 블록을 반투명 잔상으로 그대로 유지
+      // leaveGhost: 출발 자리에 반투명 잔상 유지, slow: 속도 배율(2 = 2배 느리게)
       async function flySlotPairs(srcSlots, dstSlots, landColorCss, runId, opts = {}) {
         const count = Math.min(srcSlots.length, dstSlots.length);
         if (count === 0) return true;
 
         const leaveGhost = !!opts.leaveGhost;
-        const stagger = count >= 5 ? 55 : 85;
-        const dur = count >= 5 ? 420 : 460;
+        const slow = opts.slow || 1;
+        const stagger = (count >= 5 ? 55 : 85) * slow;
+        const dur = (count >= 5 ? 420 : 460) * slow;
         const flyers = [];
 
         for (let i = 0; i < count; i++) {
@@ -1501,72 +1500,110 @@
         return runId === animRunId;
       }
 
-      // ===== 각 파트별 1스텝 시각 애니메이션 =====
+      // ===== 각 파트별 1스텝 시각 애니메이션 (수식·블록 위치 자유 배치) =====
       async function runOneStep(item, runId) {
         blockArena.innerHTML = '';
 
         if (item.mode === 0) {
-          // ── 파트 1: 한 자릿수 덧셈 (a + b) ──
+          // ── 파트 1: 한 자릿수 덧셈 (x + y = ? 또는 ? = x + y) ──
           blockArena.classList.remove('multi');
-          const { a, b } = item;
-          const sum = a + b;
+          const swapAdd = coin();
+          const swapSide = coin();
+          const x = swapAdd ? item.b : item.a;
+          const y = swapAdd ? item.a : item.b;
+          const sum = x + y;
+
           const boxL = createBox(false);
           const boxR = createBox(false);
           blockArena.append(boxL.wrap, createOp('+'), boxR.wrap);
 
-          animEq.innerHTML = `${a} + ${b}`;
+          animEq.innerHTML = swapSide
+            ? `<span class="hl-ans">?</span> = ${x} + ${y}`
+            : `${x} + ${y} = <span class="hl-ans">?</span>`;
           animHint.textContent = sum > 10
-            ? '왼쪽을 10으로 만들어 볼까요?'
+            ? '10을 만들어 볼까요?'
             : '두 블록을 하나로 모아 볼까요?';
 
-          fillBox(boxL, a, { pop: true });
-          fillBox(boxR, b, { pop: true });
+          fillBox(boxL, x, { pop: true });
+          fillBox(boxR, y, { pop: true });
           if (!(await waitAnim(780, runId))) return false;
 
-          const moveCnt = sum > 10 ? (10 - a) : b;
-          const src = [];
-          const dst = [];
-          for (let i = 0; i < moveCnt; i++) {
-            src.push(boxR.slots1[b - 1 - i]);
-            dst.push(boxL.slots1[a + i]);
+          let newL = x;
+          let newR = y;
+          if (x >= y) {
+            const moveCnt = sum > 10 ? (10 - x) : y;
+            const src = [];
+            const dst = [];
+            for (let i = 0; i < moveCnt; i++) {
+              src.push(boxR.slots1[y - 1 - i]);
+              dst.push(boxL.slots1[x + i]);
+            }
+            if (moveCnt > 0) {
+              animHint.textContent = `${moveCnt}개가 왼쪽으로 쏙!`;
+              if (!(await flySlotPairs(src, dst, blockColor(y), runId))) return false;
+            }
+            newL = x + moveCnt;
+            newR = y - moveCnt;
+          } else {
+            const moveCnt = sum > 10 ? (10 - y) : x;
+            const src = [];
+            const dst = [];
+            for (let i = 0; i < moveCnt; i++) {
+              src.push(boxL.slots1[x - 1 - i]);
+              dst.push(boxR.slots1[y + i]);
+            }
+            if (moveCnt > 0) {
+              animHint.textContent = `${moveCnt}개가 오른쪽으로 쏙!`;
+              if (!(await flySlotPairs(src, dst, blockColor(x), runId))) return false;
+            }
+            newL = x - moveCnt;
+            newR = y + moveCnt;
           }
 
-          if (moveCnt > 0) {
-            animHint.textContent = `${moveCnt}개가 왼쪽으로 쏙!`;
-            if (!(await flySlotPairs(src, dst, blockColor(b), runId))) return false;
-          }
-
-          const newL = a + moveCnt;
-          const newR = b - moveCnt;
-          recolorBox(boxL, newL, { pulse: true });
-          recolorBox(boxR, newR);
+          recolorBox(boxL, newL, { pulse: newL >= newR });
+          recolorBox(boxR, newR, { pulse: newR > newL });
           sfxTen();
 
           if (sum > 10) {
-            animEq.innerHTML = `${a} + ${b} = <span class="hl-ten">10</span> + ${newR} = <span class="hl-ans">${sum}</span>`;
-            animHint.textContent = `10과 ${newR}${josa(newR, '이', '가')} 만나서 ${sum}${josa(sum, '이', '가')} 되었어요!`;
+            const rem = sum - 10;
+            const lTxt = newL === 10 ? '<span class="hl-ten">10</span>' : String(newL);
+            const rTxt = newR === 10 ? '<span class="hl-ten">10</span>' : String(newR);
+            animEq.innerHTML = swapSide
+              ? `<span class="hl-ans">${sum}</span> = ${lTxt} + ${rTxt} = ${x} + ${y}`
+              : `${x} + ${y} = ${lTxt} + ${rTxt} = <span class="hl-ans">${sum}</span>`;
+            animHint.textContent = `10과 ${rem}${josa(rem, '이', '가')} 만나서 ${sum}${josa(sum, '이', '가')} 되었어요!`;
           } else {
-            animEq.innerHTML = `${a} + ${b} = <span class="hl-ans">${sum}</span>`;
+            animEq.innerHTML = swapSide
+              ? `<span class="hl-ans">${sum}</span> = ${x} + ${y}`
+              : `${x} + ${y} = <span class="hl-ans">${sum}</span>`;
             animHint.textContent = `모두 합쳐서 ${sum}${josa(sum, '이에요', '예요')}!`;
           }
           return await waitAnim(1250, runId);
 
         } else if (item.mode === 1) {
-          // ── 파트 2: 빈칸 채우기 (a + ? = c) ──
-          // a와 ?는 반투명으로 등장 -> c에서 a개를 a로 채움 -> 중간 정리 없이 바로 남은 b개를 ?로 넘김
-          // c 자리는 반투명으로 남아 숫자 c가 그대로 유지됨
+          // ── 파트 2: 빈칸 채우기 (a+?=c, ?+a=c, c=a+?, c=?+a) ──
           blockArena.classList.add('multi');
           const { a, b, c } = item;
-          const leftSide = document.createElement('div');
-          leftSide.className = 'arena-side';
+          const swapAdd = coin();
+          const swapSide = coin();
+
+          const exprSide = document.createElement('div');
+          exprSide.className = 'arena-side';
           const boxA = createBox(false);
           const boxQ = createBox(false);
-          leftSide.append(boxA.wrap, createOp('+'), boxQ.wrap);
+          if (swapAdd) exprSide.append(boxQ.wrap, createOp('+'), boxA.wrap);
+          else exprSide.append(boxA.wrap, createOp('+'), boxQ.wrap);
 
           const boxC = createBox(c > 10);
-          blockArena.append(leftSide, createOp('=', 'eq-op-mid'), boxC.wrap);
+          if (swapSide) blockArena.append(boxC.wrap, createOp('=', 'eq-op-mid'), exprSide);
+          else blockArena.append(exprSide, createOp('=', 'eq-op-mid'), boxC.wrap);
 
-          animEq.innerHTML = `${a} + <span class="hl-ans">?</span> = ${c}`;
+          const makeEq = (qTxt) => {
+            const expr = swapAdd ? `${qTxt} + ${a}` : `${a} + ${qTxt}`;
+            return swapSide ? `${c} = ${expr}` : `${expr} = ${c}`;
+          };
+
+          animEq.innerHTML = makeEq('<span class="hl-ans">?</span>');
           animHint.textContent = `${c}에서 먼저 ${a}개를 채워 볼까요?`;
 
           fillBox(boxA, a, { ghost: true, pop: true });
@@ -1574,150 +1611,185 @@
           fillBox(boxC, c, { pop: true });
           if (!(await waitAnim(880, runId))) return false;
 
-          // 1단계: c에서 a개를 왼쪽 a 자리로 이동 (c 자리는 반투명 잔상으로 유지)
+          // 1단계: c에서 a개를 a 자리로 이동 (출발 자리는 더 투명한 잔상 유지)
           const src1 = [];
           const dst1 = [];
           for (let i = 0; i < a; i++) {
             src1.push(boxC.slots[c - 1 - i]);
             dst1.push(boxA.slots1[i]);
           }
-          animHint.textContent = `${c}에서 ${a}개를 채우고, 남은 블록을 ?로 옮겨요!`;
+          animHint.textContent = `${c}에서 ${a}개를 채워 넣어요!`;
           if (!(await flySlotPairs(src1, dst1, blockColor(a), runId, { leaveGhost: true }))) return false;
+
           recolorBox(boxA, a, { ghost: false, pulse: true });
+          boxC.f1.classList.remove('is-ten');
           sfxStepDone();
 
-          if (!(await waitAnim(260, runId))) return false;
+          // 0.5초 대기 후 ? 자리로 2배 느리게 이동
+          animHint.textContent = `남은 ${b}개를 천천히 ? 자리로 옮겨요!`;
+          if (!(await waitAnim(500, runId))) return false;
 
-          // 2단계: 중간 정리 없이 바로 c에 남은 b개를 ? 자리로 이동 (c 자리는 반투명 잔상으로 c 유지)
           const src2 = [];
           const dst2 = [];
           for (let i = 0; i < b; i++) {
             src2.push(boxC.slots[b - 1 - i]);
             dst2.push(boxQ.slots1[i]);
           }
-          if (!(await flySlotPairs(src2, dst2, blockColor(b), runId, { leaveGhost: true }))) return false;
+          if (!(await flySlotPairs(src2, dst2, blockColor(b), runId, { leaveGhost: true, slow: 2 }))) return false;
 
           recolorBox(boxQ, b, { ghost: false, label: String(b), pulse: true });
-          boxC.f1.classList.remove('is-ten');
           boxC.f1.classList.add('is-ghost');
           if (boxC.f2) boxC.f2.classList.add('is-ghost');
           boxC.numEl.classList.add('is-ghost');
           sfxTen();
 
-          animEq.innerHTML = `${a} + <span class="hl-ans">${b}</span> = ${c}`;
+          animEq.innerHTML = makeEq(`<span class="hl-ans">${b}</span>`);
           animHint.textContent = `남은 ${b}개가 ? 자리에 쏙! 정답은 ${b}${josa(b, '이에요', '예요')}!`;
           return await waitAnim(1300, runId);
 
         } else {
-          // ── 파트 3: 등호 완성하기 (a + b = c + ?) ──
-          // 왼쪽 a+b 덧셈을 먼저 완료 -> 상단 식을 sum = c + ? 로 표시
-          // sum에서 c개를 c 자리로 보내고, 중간 정리 없이 바로 남은 d개를 ?로 보냄
-          // 왼쪽 sum 자리는 반투명으로 남아 숫자 sum이 그대로 유지됨
+          // ── 파트 3: 등호 완성하기 (x+y=c+?, x+y=?+c, c+?=x+y, ?+c=x+y) ──
           blockArena.classList.add('multi');
           const { a, b, c, d } = item;
           const sum = a + b;
+          const swapPair = coin();
+          const swapBlank = coin();
+          const swapSide = coin();
+          const x = swapPair ? b : a;
+          const y = swapPair ? a : b;
 
-          const leftGroup = document.createElement('div');
-          leftGroup.className = 'frame-wrap';
-          const leftRow = document.createElement('div');
-          leftRow.className = 'arena-side';
-          const boxL1 = createBox(false);
-          const leftPlus = createOp('+');
-          const boxL2 = createBox(false);
-          leftRow.append(boxL1.wrap, leftPlus, boxL2.wrap);
-          const leftMergedNum = document.createElement('div');
-          leftMergedNum.className = 'frame-num hidden';
-          leftGroup.append(leftRow, leftMergedNum);
+          const fullGroup = document.createElement('div');
+          fullGroup.className = 'frame-wrap';
+          const fullRow = document.createElement('div');
+          fullRow.className = 'arena-side';
+          const boxF1 = createBox(false);
+          const fullPlus = createOp('+');
+          const boxF2 = createBox(false);
+          fullRow.append(boxF1.wrap, fullPlus, boxF2.wrap);
+          const fullMergedNum = document.createElement('div');
+          fullMergedNum.className = 'frame-num hidden';
+          fullGroup.append(fullRow, fullMergedNum);
 
-          const rightSide = document.createElement('div');
-          rightSide.className = 'arena-side';
-          const boxR1 = createBox(false);
-          const boxR2 = createBox(false);
-          rightSide.append(boxR1.wrap, createOp('+'), boxR2.wrap);
+          const blankSide = document.createElement('div');
+          blankSide.className = 'arena-side';
+          const boxC = createBox(false);
+          const boxQ = createBox(false);
+          if (swapBlank) blankSide.append(boxQ.wrap, createOp('+'), boxC.wrap);
+          else blankSide.append(boxC.wrap, createOp('+'), boxQ.wrap);
 
-          blockArena.append(leftGroup, createOp('=', 'eq-op-mid'), rightSide);
+          if (swapSide) blockArena.append(blankSide, createOp('=', 'eq-op-mid'), fullGroup);
+          else blockArena.append(fullGroup, createOp('=', 'eq-op-mid'), blankSide);
 
-          animEq.innerHTML = `${a} + ${b} = ${c} + <span class="hl-ans">?</span>`;
-          animHint.textContent = `먼저 왼쪽 ${a} + ${b}${josa(b, '을', '를')} 계산해 볼까요?`;
+          const makeEq = (fullTxt, qTxt) => {
+            const bStr = swapBlank ? `${qTxt} + ${c}` : `${c} + ${qTxt}`;
+            return swapSide ? `${bStr} = ${fullTxt}` : `${fullTxt} = ${bStr}`;
+          };
 
-          fillBox(boxL1, a, { pop: true });
-          fillBox(boxL2, b, { pop: true });
-          fillBox(boxR1, c, { ghost: true, pop: true });
-          fillBox(boxR2, d, { ghost: true, label: '?', pop: true });
+          animEq.innerHTML = makeEq(`${x} + ${y}`, '<span class="hl-ans">?</span>');
+          animHint.textContent = `먼저 ${x} + ${y}${josa(y, '을', '를')} 계산해 볼까요?`;
+
+          fillBox(boxF1, x, { pop: true });
+          fillBox(boxF2, y, { pop: true });
+          fillBox(boxC, c, { ghost: true, pop: true });
+          fillBox(boxQ, d, { ghost: true, label: '?', pop: true });
           if (!(await waitAnim(880, runId))) return false;
 
-          // 1단계: 왼쪽 a + b 합 연산 완료
-          const moveCnt = sum > 10 ? (10 - a) : b;
-          const srcAdd = [];
-          const dstAdd = [];
-          for (let i = 0; i < moveCnt; i++) {
-            srcAdd.push(boxL2.slots1[b - 1 - i]);
-            dstAdd.push(boxL1.slots1[a + i]);
-          }
-          if (moveCnt > 0) {
-            if (!(await flySlotPairs(srcAdd, dstAdd, blockColor(b), runId))) return false;
-          }
-
-          const left1Cnt = a + moveCnt;
-          const left2Cnt = b - moveCnt;
-          recolorBox(boxL1, left1Cnt, { pulse: true });
-          recolorBox(boxL2, left2Cnt);
-
-          // 합 연산 완료 시점: 왼쪽을 sum 하나로 깔끔히 정리하고 상단 식을 "sum = c + ?"로 표기
-          leftPlus.classList.add('hidden');
-          if (sum <= 10) {
-            boxL2.wrap.classList.add('hidden');
+          // 1단계: x + y 합 연산 완료
+          let mainBox, remBox, mainCnt, remCnt;
+          if (x >= y) {
+            const moveCnt = sum > 10 ? (10 - x) : y;
+            const srcAdd = [];
+            const dstAdd = [];
+            for (let i = 0; i < moveCnt; i++) {
+              srcAdd.push(boxF2.slots1[y - 1 - i]);
+              dstAdd.push(boxF1.slots1[x + i]);
+            }
+            if (moveCnt > 0) {
+              if (!(await flySlotPairs(srcAdd, dstAdd, blockColor(y), runId))) return false;
+            }
+            mainBox = boxF1;
+            remBox = boxF2;
+            mainCnt = x + moveCnt;
+            remCnt = y - moveCnt;
           } else {
-            leftRow.classList.add('tight');
-            boxL1.numEl.classList.add('hidden');
-            boxL2.numEl.classList.add('hidden');
-            leftMergedNum.textContent = String(sum);
-            leftMergedNum.style.borderColor = blockColor(10);
-            leftMergedNum.classList.remove('hidden');
-            leftMergedNum.classList.add('pulse');
+            const moveCnt = sum > 10 ? (10 - y) : x;
+            const srcAdd = [];
+            const dstAdd = [];
+            for (let i = 0; i < moveCnt; i++) {
+              srcAdd.push(boxF1.slots1[x - 1 - i]);
+              dstAdd.push(boxF2.slots1[y + i]);
+            }
+            if (moveCnt > 0) {
+              if (!(await flySlotPairs(srcAdd, dstAdd, blockColor(x), runId))) return false;
+            }
+            mainBox = boxF2;
+            remBox = boxF1;
+            mainCnt = y + moveCnt;
+            remCnt = x - moveCnt;
+          }
+
+          recolorBox(mainBox, mainCnt, { pulse: true });
+          recolorBox(remBox, remCnt);
+
+          fullPlus.classList.add('hidden');
+          if (sum <= 10) {
+            remBox.wrap.classList.add('hidden');
+          } else {
+            fullRow.classList.add('tight');
+            boxF1.numEl.classList.add('hidden');
+            boxF2.numEl.classList.add('hidden');
+            fullMergedNum.textContent = String(sum);
+            fullMergedNum.style.borderColor = blockColor(10);
+            fullMergedNum.classList.remove('hidden');
+            fullMergedNum.classList.add('pulse');
           }
           sfxStepDone();
 
-          animEq.innerHTML = `${sum} = ${c} + <span class="hl-ans">?</span>`;
-          animHint.textContent = `왼쪽이 ${sum}${josa(sum, '이', '가')} 되었어요! 이제 ${c}개를 채우고 나머지를 ?로 옮겨요.`;
-          if (!(await waitAnim(820, runId))) return false;
+          animEq.innerHTML = makeEq(String(sum), '<span class="hl-ans">?</span>');
+          animHint.textContent = `${x} + ${y} = ${sum}! 이제 ${c}개를 먼저 채워 볼까요?`;
+          if (!(await waitAnim(780, runId))) return false;
 
-          // 2단계: sum이 된 왼쪽에서 c개를 오른쪽 c 자리로 이동 (왼쪽은 반투명 잔상으로 sum 유지)
-          const leftAll = sum <= 10 ? boxL1.slots1 : [...boxL1.slots1, ...boxL2.slots1];
+          // 2단계: sum에서 c개를 c 자리로 이동 (출발 자리는 더 투명한 잔상으로 sum 유지)
+          const fullAll = sum <= 10
+            ? mainBox.slots1.slice(0, sum)
+            : [...mainBox.slots1, ...remBox.slots1.slice(0, remCnt)];
           const srcGive1 = [];
           const dstGive1 = [];
           for (let i = 0; i < c; i++) {
-            srcGive1.push(leftAll[sum - 1 - i]);
-            dstGive1.push(boxR1.slots1[i]);
+            srcGive1.push(fullAll[sum - 1 - i]);
+            dstGive1.push(boxC.slots1[i]);
           }
+          animHint.textContent = `${sum}에서 ${c}개를 채워 넣어요!`;
           if (!(await flySlotPairs(srcGive1, dstGive1, blockColor(c), runId, { leaveGhost: true }))) return false;
-          recolorBox(boxR1, c, { ghost: false, pulse: true });
+
+          recolorBox(boxC, c, { ghost: false, pulse: true });
+          mainBox.f1.classList.remove('is-ten');
           sfxStepDone();
 
-          if (!(await waitAnim(260, runId))) return false;
+          // 0.5초 대기 후 ? 자리로 2배 느리게 이동
+          animHint.textContent = `남은 ${d}개를 천천히 ? 자리로 옮겨요!`;
+          if (!(await waitAnim(500, runId))) return false;
 
-          // 3단계: 중간 정리 없이 바로 남은 d개를 오른쪽 ? 자리로 이동 (왼쪽은 반투명 잔상으로 sum 유지)
           const srcGive2 = [];
           const dstGive2 = [];
           for (let i = 0; i < d; i++) {
-            srcGive2.push(leftAll[d - 1 - i]);
-            dstGive2.push(boxR2.slots1[i]);
+            srcGive2.push(fullAll[d - 1 - i]);
+            dstGive2.push(boxQ.slots1[i]);
           }
-          if (!(await flySlotPairs(srcGive2, dstGive2, blockColor(d), runId, { leaveGhost: true }))) return false;
+          if (!(await flySlotPairs(srcGive2, dstGive2, blockColor(d), runId, { leaveGhost: true, slow: 2 }))) return false;
 
-          recolorBox(boxR2, d, { ghost: false, label: String(d), pulse: true });
-          boxL1.f1.classList.remove('is-ten');
-          boxL1.f1.classList.add('is-ghost');
+          recolorBox(boxQ, d, { ghost: false, label: String(d), pulse: true });
+          mainBox.f1.classList.add('is-ghost');
           if (sum <= 10) {
-            boxL1.numEl.classList.add('is-ghost');
+            mainBox.numEl.classList.add('is-ghost');
           } else {
-            boxL2.f1.classList.add('is-ghost');
-            leftMergedNum.classList.add('is-ghost');
+            remBox.f1.classList.add('is-ghost');
+            fullMergedNum.classList.add('is-ghost');
           }
           sfxTen();
 
-          animEq.innerHTML = `${sum} = ${c} + <span class="hl-ans">${d}</span>`;
-          animHint.textContent = `남은 ${d}개를 ? 자리에 채우면 완성! 정답은 ${d}${josa(d, '이에요', '예요')}!`;
+          animEq.innerHTML = makeEq(String(sum), `<span class="hl-ans">${d}</span>`);
+          animHint.textContent = `남은 ${d}개가 ? 자리에 쏙! 정답은 ${d}${josa(d, '이에요', '예요')}!`;
           return await waitAnim(1320, runId);
         }
       }
