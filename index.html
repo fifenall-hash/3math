@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#ff9f1c" />
+  <meta name="theme-color" content="#FF8A65" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="화폐놀이" />
-  <title>어린이 화폐 계산 놀이</title>
+  <meta name="apple-mobile-web-app-title" content="덧셈놀이" />
+  <title>어린이 덧셈 놀이</title>
 
   <link rel="icon" href="./icon.ico" sizes="any" />
   <link rel="icon" type="image/png" href="./icon.png" />
@@ -16,24 +16,16 @@
 
   <style>
     :root {
-      --bg: #fff8ec;
-      --card: #ffffff;
-      --primary: #ff9f1c;
-      --primary-dark: #e07b00;
-      --accent: #2ec4b6;
-      --accent-dark: #1f9d91;
-      --danger: #ff595e;
-      --text: #2b2d42;
-      --muted: #6c757d;
-      --border: #f1e3cc;
-      --shadow: 0 4px 14px rgba(43, 45, 66, 0.08);
-      --radius: 15px;
-
-      /* 실제 한국 화폐 mm 기준 스케일 (동전 18~26.5mm, 지폐 136~154 x 68mm) */
-      --tray-mm: 0.92px;
-      --wallet-mm: 0.86px;
-      --paid-mm: clamp(0.56px, 0.15vw, 0.86px);
-      --vm-mm: clamp(0.52px, 0.14vw, 0.78px);
+      --bg: #FFF9EC;
+      --card: #FFFFFF;
+      --text: #3E2723;
+      --muted: #8D6E63;
+      --accent: #FF7043;
+      --ok: #43A047;
+      --bad: #E53935;
+      --shadow: 0 6px 18px rgba(62, 39, 35, 0.10);
+      --cell: clamp(18px, min(5.4vh, 8.2vw), 44px);
+      --bgap: clamp(2px, 0.5vh, 4px);
     }
 
     * {
@@ -47,33 +39,40 @@
       margin: 0;
       padding: 0;
       width: 100%;
-      height: 100%;
       height: 100dvh;
       overflow: hidden;
       background: var(--bg);
       color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Pretendard", sans-serif;
+      font-family: "Apple SD Gothic Neo", "Malgun Gothic", "NanumGothic", system-ui, sans-serif;
       touch-action: manipulation;
     }
 
-    #app {
+    .app {
       width: 100%;
-      max-width: 900px;
-      height: 100%;
+      max-width: 980px;
       height: 100dvh;
       margin: 0 auto;
-      padding: calc(env(safe-area-inset-top, 0px) + 5px)
-               calc(env(safe-area-inset-right, 0px) + 9px)
-               calc(env(safe-area-inset-bottom, 0px) + 7px)
-               calc(env(safe-area-inset-left, 0px) + 9px);
       display: flex;
       flex-direction: column;
-      gap: 5px;
-      overflow: hidden;
+      padding:
+        max(8px, env(safe-area-inset-top))
+        max(10px, env(safe-area-inset-right))
+        max(8px, env(safe-area-inset-bottom))
+        max(10px, env(safe-area-inset-left));
+      gap: clamp(6px, 1.3vh, 12px);
     }
 
+    .screen {
+      display: none;
+      flex: 1;
+      min-height: 0;
+      flex-direction: column;
+      gap: clamp(6px, 1.3vh, 12px);
+    }
+    .screen.active { display: flex; }
+
     /* 상단 헤더 */
-    .header {
+    .topbar {
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -84,1767 +83,979 @@
     .brand {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 8px;
       min-width: 0;
     }
-
     .brand img {
-      width: 26px;
-      height: 26px;
-      border-radius: 7px;
+      width: clamp(30px, 4.8vh, 42px);
+      height: clamp(30px, 4.8vh, 42px);
+      border-radius: 11px;
       object-fit: cover;
-      flex-shrink: 0;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.12);
     }
-
-    .brand-title {
-      font-size: clamp(14px, 3.5vw, 19px);
+    .brand h1 {
+      margin: 0;
+      font-size: clamp(1.1rem, 3.1vw, 1.6rem);
       font-weight: 900;
       white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
     }
 
-    .header-actions {
+    .top-actions {
       display: flex;
       align-items: center;
-      gap: 5px;
+      gap: 6px;
       flex-shrink: 0;
-    }
-
-    .score-pill {
-      background: #fff1d6;
-      border: 1.5px solid #ffd180;
-      color: #b55d00;
-      border-radius: 999px;
-      padding: 3px 9px;
-      font-size: clamp(12px, 2.7vw, 14px);
-      font-weight: 800;
-      display: flex;
-      align-items: center;
-      gap: 3px;
     }
 
     .icon-btn {
-      border: 1.5px solid var(--border);
+      border: none;
       background: var(--card);
       color: var(--text);
-      border-radius: 9px;
-      height: 30px;
-      padding: 0 8px;
-      font-size: 12px;
       font-weight: 800;
+      font-size: clamp(0.8rem, 2.1vw, 0.98rem);
+      padding: clamp(6px, 1.1vh, 9px) clamp(9px, 1.9vw, 13px);
+      border-radius: 13px;
+      box-shadow: 0 3px 0 rgba(62,39,35,0.12);
       cursor: pointer;
       display: inline-flex;
       align-items: center;
-      justify-content: center;
-      gap: 3px;
-      transition: transform 0.1s;
-    }
-
-    .icon-btn:active { transform: scale(0.94); }
-    .icon-btn.active {
-      background: #e6f9f7;
-      border-color: var(--accent);
-      color: var(--accent-dark);
-    }
-
-    .install-btn {
-      background: var(--primary);
-      border-color: var(--primary-dark);
-      color: #fff;
-      display: none;
-    }
-
-    /* 모드 & 난이도 선택 바 */
-    .toolbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      flex-shrink: 0;
-    }
-
-    .seg-group {
-      display: flex;
-      background: #f3e8d2;
-      padding: 3px;
-      border-radius: 11px;
-      gap: 3px;
-    }
-
-    .seg-group.modes { flex: 1.9; }
-    .seg-group.levels { flex: 1; }
-
-    .seg-btn {
-      flex: 1;
-      border: none;
-      background: transparent;
-      color: #6b5b45;
-      font-size: clamp(11px, 2.6vw, 13.5px);
-      font-weight: 800;
-      padding: 5px 3px;
-      border-radius: 8px;
-      cursor: pointer;
+      gap: 4px;
       white-space: nowrap;
-      transition: all 0.15s;
     }
+    .icon-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(62,39,35,0.12); }
+    .icon-btn.install { background: #FFE082; color: #5D4037; }
+    .hidden { display: none !important; }
 
-    .seg-btn.active {
-      background: #ffffff;
-      color: var(--text);
-      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.08);
-    }
-
-    /* 좁은 스마트폰 세로 화면: 4개 모드 + 3개 난이도 2줄 깔끔 정돈 */
-    @media (max-width: 520px) and (orientation: portrait) {
-      .toolbar {
-        flex-wrap: wrap;
-        gap: 4px;
-      }
-      .seg-group.modes { flex: 1 1 100%; }
-      .seg-group.levels { flex: 1 1 100%; }
-      .seg-btn { padding: 4px 2px; font-size: 12px; }
-    }
-
-    /* 메인 작업 영역 */
-    .workspace {
+    /* 홈 화면 파트 목록 */
+    .part-grid {
       flex: 1;
       min-height: 0;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      overflow: hidden;
+      display: grid;
+      grid-template-columns: 1fr;
+      grid-template-rows: repeat(3, 1fr);
+      gap: clamp(9px, 1.6vh, 15px);
     }
 
-    .stage-panel {
-      flex: 1;
-      min-height: 0;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
+    .part-card {
       position: relative;
+      border: 3px solid transparent;
+      border-radius: 22px;
+      background: var(--card);
+      box-shadow: var(--shadow);
+      padding: clamp(12px, 2.2vh, 22px) clamp(14px, 2.8vw, 24px);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      cursor: pointer;
+      text-align: left;
       overflow: hidden;
+      transition: transform 0.12s ease;
+    }
+    .part-card:active:not(.closed) { transform: scale(0.98); }
+    .part-card.closed {
+      opacity: 0.65;
+      filter: grayscale(0.35);
+      cursor: not-allowed;
     }
 
-    /* 문제 카드 */
-    .prompt-card {
-      background: var(--card);
-      border: 2px solid var(--border);
-      border-radius: var(--radius);
-      padding: 7px 11px;
-      box-shadow: var(--shadow);
+    .part-head {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      flex-shrink: 0;
-      min-height: 70px;
     }
-
-    .product-col {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 4px;
-      flex-shrink: 0;
-      min-width: 96px;
-    }
-
-    .product-top {
+    .part-title-wrap {
       display: flex;
       align-items: center;
-      gap: 5px;
+      gap: 10px;
+      min-width: 0;
     }
-
-    .item-emoji {
-      font-size: clamp(24px, 4.6vh, 40px);
+    .part-emoji {
+      font-size: clamp(1.8rem, 4.8vh, 2.7rem);
       line-height: 1;
-      filter: drop-shadow(0 2px 3px rgba(0,0,0,0.12));
     }
-
-    .item-name {
-      font-size: clamp(13px, 3.1vw, 17px);
+    .part-title {
+      font-size: clamp(1.1rem, 3vw, 1.55rem);
+      font-weight: 900;
+      margin: 0;
+    }
+    .part-sub {
+      font-size: clamp(0.78rem, 2vw, 0.95rem);
+      font-weight: 800;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .part-status {
+      font-size: clamp(0.95rem, 2.5vw, 1.25rem);
       font-weight: 900;
       white-space: nowrap;
     }
 
-    .price-tag {
-      position: relative;
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      background: linear-gradient(180deg, #fff9db, #ffe066);
-      border: 1.8px solid #f08c00;
-      color: #8a3f00;
-      border-radius: 8px;
-      padding: 2px 10px 2px 14px;
-      font-size: clamp(14px, 3.6vw, 20px);
-      font-weight: 900;
-      letter-spacing: -0.3px;
-      box-shadow: 0 2px 4px rgba(240, 140, 0, 0.18);
+    .bar-track {
+      width: 100%;
+      height: clamp(8px, 1.4vh, 13px);
+      background: rgba(0, 0, 0, 0.08);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 6px;
+    }
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      transition: width 0.35s ease;
     }
 
-    .price-tag::before {
-      content: "";
+    .closed-stamp {
       position: absolute;
-      left: 5px;
+      right: 14px;
       top: 50%;
-      transform: translateY(-50%);
-      width: 5px;
-      height: 5px;
-      border-radius: 50%;
-      background: #fff;
-      border: 1.4px solid #f08c00;
-    }
-
-    .prompt-right {
-      flex: 1;
-      min-width: 0;
-      display: flex;
-      flex-direction: column;
-      align-items: flex-end;
-      justify-content: center;
-      gap: 4px;
-    }
-
-    .prompt-msg {
-      font-size: clamp(12px, 3vw, 15px);
-      font-weight: 800;
-      color: #495057;
-      text-align: right;
-      line-height: 1.3;
-    }
-
-    .rule-badge {
-      display: none;
-      background: #fff0f6;
-      border: 1px solid #faa2c1;
-      color: #c2255c;
-      font-size: clamp(10px, 2.4vw, 12px);
-      font-weight: 800;
-      padding: 2px 8px;
-      border-radius: 999px;
-      text-align: right;
-    }
-    .rule-badge.show { display: inline-block; }
-
-    /* 거스름돈 모드: 손님이 낸 돈 이미지 박스 */
-    .paid-box {
-      display: none;
-      flex-direction: column;
-      align-items: flex-end;
-      gap: 3px;
-      background: #f1f8ff;
-      border: 1.5px solid #a5d8ff;
-      border-radius: 11px;
-      padding: 4px 8px;
-      max-width: 100%;
-    }
-    .paid-box.show { display: flex; }
-
-    .paid-header {
-      display: flex;
-      align-items: center;
-      gap: 5px;
-      font-size: clamp(10px, 2.4vw, 12px);
-      font-weight: 800;
-      color: #1864ab;
-    }
-
-    .paid-visual {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: flex-end;
-      gap: 4px;
-    }
-
-    /* 돈 쟁반 (구획 분리형 계산대) */
-    .tray-card {
-      flex: 1;
-      min-height: 0;
-      background: #fffdf8;
-      border: 2.5px dashed #e2cda8;
-      border-radius: var(--radius);
-      padding: 6px 8px;
-      display: flex;
-      flex-direction: column;
-      position: relative;
-      overflow: hidden;
-    }
-
-    .tray-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      margin-bottom: 5px;
-      flex-shrink: 0;
-    }
-
-    .tray-title {
-      font-size: clamp(11px, 2.7vw, 13px);
-      font-weight: 800;
-      color: #8c6d46;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .tray-sum {
-      background: #edf2f4;
-      color: var(--text);
-      padding: 2px 9px;
-      border-radius: 999px;
-      font-size: clamp(11px, 2.8vw, 14px);
+      transform: translateY(-50%) rotate(-10deg);
+      border: 3px solid #D32F2F;
+      color: #D32F2F;
+      background: rgba(255,255,255,0.92);
+      font-size: clamp(0.95rem, 2.6vw, 1.35rem);
       font-weight: 900;
-      white-space: nowrap;
-      flex-shrink: 0;
-    }
-
-    .tray-sum.highlight {
-      background: #d8f5a2;
-      color: #2b8a3e;
-    }
-
-    .tray-items {
-      flex: 1;
-      min-height: 0;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: stretch;
-      align-content: center;
-      justify-content: center;
-      gap: 6px;
-      overflow: hidden;
-      padding: 2px;
-    }
-
-    .tray-empty {
-      color: #b9a487;
-      font-size: clamp(12px, 2.8vw, 15px);
-      font-weight: 700;
-      text-align: center;
-      line-height: 1.45;
-      align-self: center;
-    }
-
-    /* 화폐 종류별 구획 박스 */
-    .tray-zone {
-      background: #fff8ea;
-      border: 1.5px solid #ead8b8;
-      border-radius: 12px;
-      padding: 4px 7px 6px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: flex-start;
-      gap: 4px;
-      max-width: 100%;
-    }
-
-    .tray-zone.zone-bill {
-      background: #f8fbff;
-      border-color: #d3e5f8;
-    }
-
-    .tray-zone.zone-coin {
-      background: #fff9ed;
-      border-color: #f0dcb8;
-    }
-
-    .tray-zone-head {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 4px;
-      width: 100%;
-      padding-bottom: 2px;
-      border-bottom: 1px dashed rgba(0, 0, 0, 0.09);
-      font-size: clamp(10px, 2.2vw, 12px);
-      font-weight: 800;
-      color: #6c5a43;
-      white-space: nowrap;
-    }
-
-    .zone-bill .tray-zone-head { color: #2b5b84; }
-
-    .zone-cnt {
-      background: rgba(43, 45, 66, 0.09);
-      color: var(--text);
-      padding: 0 5px;
-      border-radius: 999px;
-      font-size: 0.92em;
-      font-weight: 900;
-    }
-
-    .tray-zone-items {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: center;
-      gap: 4px;
-      flex: 1;
-    }
-
-    .zone-coin .tray-zone-items {
-      max-width: calc(5 * (28 * var(--tray-mm) + 4px) + 12px);
-    }
-
-    /* ========================================
-       🥤 자판기 전용 UI
-       ======================================== */
-    .vending-machine {
-      flex: 1;
-      min-height: 0;
-      background: linear-gradient(180deg, #ff6b6b 0%, #e04f5f 100%);
-      border: 2.5px solid #c93848;
-      border-radius: 18px;
-      padding: 7px 8px;
-      box-shadow: var(--shadow), inset 0 2px 0 rgba(255,255,255,0.35);
-      display: none;
-      flex-direction: column;
-      gap: 6px;
-      overflow: hidden;
-    }
-
-    .vending-machine.show { display: flex; }
-
-    .vm-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      flex-shrink: 0;
-    }
-
-    .vm-mission-wrap {
-      flex: 1;
-      min-width: 0;
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 4px;
-      background: rgba(255, 255, 255, 0.95);
+      padding: 3px 12px;
       border-radius: 10px;
-      padding: 4px 9px;
-      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.12);
-    }
-
-    .vm-mission-text {
-      font-size: clamp(11.5px, 2.8vw, 14.5px);
-      font-weight: 900;
-      color: var(--text);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .vm-exact-tag {
-      display: none;
-      background: #ffe3e3;
-      color: #c92a2a;
-      border: 1px solid #ffa8a8;
-      border-radius: 999px;
-      padding: 1px 6px;
-      font-size: 10px;
-      font-weight: 900;
-      white-space: nowrap;
-    }
-    .vm-exact-tag.show { display: inline-block; }
-
-    .vm-led {
-      flex-shrink: 0;
-      background: #141b24;
-      border: 2px solid #495057;
-      border-radius: 9px;
-      padding: 3px 9px;
-      min-width: 92px;
-      display: flex;
-      flex-direction: column;
-      align-items: flex-end;
-      justify-content: center;
-      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.65);
-      transition: border-color 0.15s;
-    }
-
-    .vm-led.flash {
-      border-color: #69db7c;
-    }
-
-    .vm-led-label {
-      font-size: 9px;
-      font-weight: 800;
-      color: #94a3b8;
-      line-height: 1;
-    }
-
-    .vm-led-val {
-      font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-      font-size: clamp(14px, 3.4vw, 18px);
-      font-weight: 900;
-      color: #4ade80;
-      text-shadow: 0 0 6px rgba(74, 222, 128, 0.55);
-      line-height: 1.15;
-    }
-
-    .vm-led-val.over {
-      color: #fb923c;
-      text-shadow: 0 0 6px rgba(251, 146, 60, 0.55);
-    }
-
-    /* 자판기 진열대 (3열 × 2행) */
-    .vm-showcase {
-      flex: 1;
-      min-height: 0;
-      background: linear-gradient(180deg, #f0f8ff 0%, #ffffff 100%);
-      border: 2px solid #b52b3b;
-      border-radius: 12px;
-      padding: 5px;
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      grid-template-rows: repeat(2, minmax(0, 1fr));
-      gap: 5px;
-      box-shadow: inset 0 3px 10px rgba(30, 58, 95, 0.12);
-      overflow: hidden;
-    }
-
-    .vm-slot {
-      position: relative;
-      background: #ffffff;
-      border: 1.5px solid #dce6f2;
-      border-radius: 10px;
-      padding: 3px 4px 4px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: space-between;
-      min-height: 0;
-      overflow: hidden;
-      transition: border-color 0.15s, box-shadow 0.15s;
-    }
-
-    .vm-slot.is-target {
-      border: 2px solid #ff9f1c;
-      background: #fffdf4;
-      box-shadow: 0 0 0 2px rgba(255, 159, 28, 0.16);
-    }
-
-    .vm-slot.is-bought {
-      border-color: #2ec4b6;
-      background: #effcf9;
-      opacity: 0.78;
-    }
-
-    .vm-target-mark {
-      position: absolute;
-      top: 2px;
-      left: 3px;
-      font-size: 10px;
-      font-weight: 900;
-      background: #ff9f1c;
-      color: #fff;
-      padding: 0 5px;
-      border-radius: 999px;
-      line-height: 15px;
-    }
-
-    .vm-slot.is-bought .vm-target-mark {
-      background: #2ec4b6;
-    }
-
-    .vm-item-visual {
-      flex: 1;
-      min-height: 0;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 1px;
-      width: 100%;
-    }
-
-    .vm-item-emoji {
-      font-size: clamp(22px, 4.3vh, 36px);
-      line-height: 1;
-      filter: drop-shadow(0 2px 2px rgba(0,0,0,0.1));
-    }
-
-    .vm-item-name {
-      font-size: clamp(10.5px, 2.5vw, 13px);
-      font-weight: 900;
-      color: var(--text);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      max-width: 100%;
-      line-height: 1.1;
-    }
-
-    .vm-push-btn {
-      width: 100%;
-      border: none;
-      border-radius: 7px;
-      padding: 3px 4px;
-      font-size: clamp(10.5px, 2.6vw, 13px);
-      font-weight: 900;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 3px;
-      background: #e9ecef;
-      color: #495057;
-      box-shadow: 0 2px 0 #ced4da;
-      flex-shrink: 0;
-      transition: transform 0.08s, background 0.15s;
-    }
-
-    .vm-push-btn:active { transform: translateY(1px); box-shadow: none; }
-
-    .vm-push-btn .led-dot {
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: #adb5bd;
-      flex-shrink: 0;
-    }
-
-    .vm-push-btn.ready {
-      background: #2ec4b6;
-      color: #ffffff;
-      box-shadow: 0 2px 0 #1f9d91;
-    }
-
-    .vm-push-btn.ready .led-dot {
-      background: #d8f5a2;
-      box-shadow: 0 0 6px #d8f5a2;
-    }
-
-    .vm-push-btn.over {
-      background: #ff9f1c;
-      color: #ffffff;
-      box-shadow: 0 2px 0 #d97706;
-    }
-
-    .vm-push-btn.over .led-dot {
-      background: #fff3bf;
-    }
-
-    .vm-push-btn.bought {
-      background: #c3fae8;
-      color: #099268;
-      box-shadow: none;
-      cursor: default;
-    }
-
-    /* 자판기 하단 배출구 & 거스름돈 반환구 */
-    .vm-bottom {
-      display: flex;
-      gap: 6px;
-      flex-shrink: 0;
-      height: clamp(62px, 11vh, 84px);
-    }
-
-    .vm-bay {
-      background: #3d2228;
-      border: 2px solid #8f2230;
-      border-radius: 10px;
-      padding: 3px 7px 4px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      overflow: hidden;
-      box-shadow: inset 0 4px 10px rgba(0, 0, 0, 0.45);
-    }
-
-    .vm-pickup { flex: 1; }
-    .vm-change { flex: 1.45; }
-
-    .vm-bay-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: clamp(9.5px, 2.2vw, 11px);
-      font-weight: 800;
-      color: #ffd8dc;
-      flex-shrink: 0;
-      line-height: 1.1;
-    }
-
-    .vm-bay-body {
-      flex: 1;
-      min-height: 0;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: center;
-      gap: 5px;
-      overflow: hidden;
-    }
-
-    .vm-bay-empty {
-      font-size: 11px;
-      font-weight: 700;
-      color: rgba(255, 220, 224, 0.55);
-    }
-
-    .vm-dropped-item {
-      display: inline-flex;
-      align-items: center;
-      gap: 3px;
-      background: rgba(255, 255, 255, 0.14);
-      border: 1px solid rgba(255, 255, 255, 0.25);
-      border-radius: 9px;
-      padding: 2px 7px;
-      color: #ffffff;
-      font-size: clamp(11px, 2.5vw, 13px);
-      font-weight: 800;
-      animation: dropIn 0.32s cubic-bezier(0.22, 1.35, 0.36, 1);
-    }
-
-    .vm-dropped-item .em {
-      font-size: clamp(20px, 3.6vh, 28px);
-      line-height: 1;
-    }
-
-    /* 자판기 반환구 화폐 크기 (실제 mm 비율 100% 준수) */
-    .vm-change-visual .d-10    { width: calc(18.0 * var(--vm-mm)); height: calc(18.0 * var(--vm-mm)); }
-    .vm-change-visual .d-50    { width: calc(21.6 * var(--vm-mm)); height: calc(21.6 * var(--vm-mm)); }
-    .vm-change-visual .d-100   { width: calc(24.0 * var(--vm-mm)); height: calc(24.0 * var(--vm-mm)); }
-    .vm-change-visual .d-500   { width: calc(26.5 * var(--vm-mm)); height: calc(26.5 * var(--vm-mm)); }
-    .vm-change-visual .d-1000  { width: calc(136 * var(--vm-mm));  height: calc(68 * var(--vm-mm)); }
-    .vm-change-visual .d-5000  { width: calc(142 * var(--vm-mm));  height: calc(68 * var(--vm-mm)); }
-    .vm-change-visual .d-10000 { width: calc(148 * var(--vm-mm));  height: calc(68 * var(--vm-mm)); }
-    .vm-change-visual .d-50000 { width: calc(154 * var(--vm-mm));  height: calc(68 * var(--vm-mm)); }
-
-    @keyframes dropIn {
-      0% { transform: translateY(-22px) scale(0.8); opacity: 0; }
-      70% { transform: translateY(3px) scale(1.06); opacity: 1; }
-      100% { transform: translateY(0) scale(1); opacity: 1; }
-    }
-
-    /* === 실제 비율 화폐 공통 스타일 === */
-    .money-wrap {
-      position: relative;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      border: none;
-      background: transparent;
-      padding: 0;
-      cursor: pointer;
-      flex-shrink: 0;
-      transition: transform 0.12s ease;
-    }
-
-    .money-wrap.is-coin::after {
-      content: "";
-      position: absolute;
-      inset: -7px;
-    }
-
-    .money-wrap:active { transform: scale(0.92); }
-    .money-wrap.pop { animation: popIn 0.18s cubic-bezier(0.22, 1.25, 0.36, 1); }
-
-    .money-svg,
-    .money-img {
-      display: block;
-      filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.22));
+      letter-spacing: 2px;
       pointer-events: none;
     }
 
-    .money-img.img-coin {
-      border-radius: 50%;
-      object-fit: cover;
-    }
-
-    .money-img.img-bill {
-      border-radius: 3px;
-      object-fit: cover;
-      border: 0.5px solid rgba(0, 0, 0, 0.18);
-    }
-
-    /* 쟁반 화폐 크기 (실제 mm 비율 100% 준수) */
-    .tray-items .d-10    { width: calc(18.0 * var(--tray-mm)); height: calc(18.0 * var(--tray-mm)); }
-    .tray-items .d-50    { width: calc(21.6 * var(--tray-mm)); height: calc(21.6 * var(--tray-mm)); }
-    .tray-items .d-100   { width: calc(24.0 * var(--tray-mm)); height: calc(24.0 * var(--tray-mm)); }
-    .tray-items .d-500   { width: calc(26.5 * var(--tray-mm)); height: calc(26.5 * var(--tray-mm)); }
-    .tray-items .d-1000  { width: calc(136 * var(--tray-mm));  height: calc(68 * var(--tray-mm)); }
-    .tray-items .d-5000  { width: calc(142 * var(--tray-mm));  height: calc(68 * var(--tray-mm)); }
-    .tray-items .d-10000 { width: calc(148 * var(--tray-mm));  height: calc(68 * var(--tray-mm)); }
-    .tray-items .d-50000 { width: calc(154 * var(--tray-mm));  height: calc(68 * var(--tray-mm)); }
-
-    /* 손님이 낸 돈 화폐 크기 (실제 mm 비율 100% 준수) */
-    .paid-visual .d-10    { width: calc(18.0 * var(--paid-mm)); height: calc(18.0 * var(--paid-mm)); }
-    .paid-visual .d-50    { width: calc(21.6 * var(--paid-mm)); height: calc(21.6 * var(--paid-mm)); }
-    .paid-visual .d-100   { width: calc(24.0 * var(--paid-mm)); height: calc(24.0 * var(--paid-mm)); }
-    .paid-visual .d-500   { width: calc(26.5 * var(--paid-mm)); height: calc(26.5 * var(--paid-mm)); }
-    .paid-visual .d-1000  { width: calc(136 * var(--paid-mm));  height: calc(68 * var(--paid-mm)); }
-    .paid-visual .d-5000  { width: calc(142 * var(--paid-mm));  height: calc(68 * var(--paid-mm)); }
-    .paid-visual .d-10000 { width: calc(148 * var(--paid-mm));  height: calc(68 * var(--paid-mm)); }
-    .paid-visual .d-50000 { width: calc(154 * var(--paid-mm));  height: calc(68 * var(--paid-mm)); }
-
-    /* 지갑 화폐 크기 (실제 mm 비율 100% 준수) */
-    .wallet-area .d-10    { width: calc(18.0 * var(--wallet-mm)); height: calc(18.0 * var(--wallet-mm)); }
-    .wallet-area .d-50    { width: calc(21.6 * var(--wallet-mm)); height: calc(21.6 * var(--wallet-mm)); }
-    .wallet-area .d-100   { width: calc(24.0 * var(--wallet-mm)); height: calc(24.0 * var(--wallet-mm)); }
-    .wallet-area .d-500   { width: calc(26.5 * var(--wallet-mm)); height: calc(26.5 * var(--wallet-mm)); }
-    .wallet-area .d-1000  { width: calc(136 * var(--wallet-mm));  height: calc(68 * var(--wallet-mm)); }
-    .wallet-area .d-5000  { width: calc(142 * var(--wallet-mm));  height: calc(68 * var(--wallet-mm)); }
-    .wallet-area .d-10000 { width: calc(148 * var(--wallet-mm));  height: calc(68 * var(--wallet-mm)); }
-    .wallet-area .d-50000 { width: calc(154 * var(--wallet-mm));  height: calc(68 * var(--wallet-mm)); }
-
-    /* 피드백 오버레이 바 (stage-panel 공통) */
-    .feedback-bar {
-      position: absolute;
-      left: 8px;
-      right: 8px;
-      bottom: 8px;
-      border-radius: 11px;
-      padding: 7px 11px;
-      font-size: clamp(12px, 3vw, 15px);
-      font-weight: 800;
-      display: none;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22);
-      z-index: 12;
-      animation: popIn 0.18s ease-out;
-    }
-
-    .feedback-bar.show { display: flex; }
-    .feedback-bar.ok   { background: #2ec4b6; color: #fff; }
-    .feedback-bar.warn { background: #ff9f1c; color: #fff; }
-    .feedback-bar.err  { background: #ff595e; color: #fff; }
-
-    .next-btn-inline {
-      border: none;
-      background: #ffffff;
-      color: #0b7285;
-      font-size: clamp(12px, 2.9vw, 14px);
-      font-weight: 900;
-      padding: 6px 12px;
-      border-radius: 9px;
-      cursor: pointer;
-      white-space: nowrap;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.12);
-    }
-    .next-btn-inline:active { transform: scale(0.95); }
-
-    /* 하단 컨트롤 패널 */
-    .control-panel {
-      background: var(--card);
-      border: 2px solid var(--border);
-      border-radius: var(--radius);
-      padding: 7px 9px;
-      box-shadow: var(--shadow);
-      flex-shrink: 0;
-      min-height: 0;
-      max-height: 36dvh;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      overflow: hidden;
-    }
-
-    .wallet-area {
+    /* 소 단위 선택 화면 */
+    .unit-grid {
       flex: 1;
       min-height: 0;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      gap: 5px;
-      overflow: hidden;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      gap: clamp(8px, 1.5vh, 14px);
     }
 
-    .wallet-row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: center;
-      gap: 5px;
-    }
-
-    .wallet-slot {
+    .unit-card {
       position: relative;
-      border: 1.5px solid #efe4d0;
-      background: #fffcf6;
-      border-radius: 10px;
-      padding: 4px 6px;
-      cursor: pointer;
-      display: inline-flex;
+      border: 3px solid rgba(62,39,35,0.1);
+      border-radius: 20px;
+      background: var(--card);
+      box-shadow: var(--shadow);
+      padding: clamp(8px, 1.5vh, 14px);
+      display: flex;
       flex-direction: column;
       align-items: center;
-      justify-content: center;
-      gap: 2px;
-      transition: transform 0.1s, opacity 0.15s, background 0.15s;
-    }
-
-    .wallet-slot.coin-slot {
-      min-width: clamp(50px, 14vw, 72px);
-      min-height: clamp(36px, 5.2vh, 48px);
-    }
-
-    .wallet-slot.bill-slot { padding: 3px 5px; }
-
-    .wallet-slot:active:not(:disabled) {
-      transform: scale(0.93);
-      background: #fff1d6;
-    }
-
-    .wallet-slot:disabled {
-      opacity: 0.32;
-      filter: grayscale(0.85);
-      cursor: not-allowed;
-      background: #f1f3f5;
-      border-color: #dee2e6;
-    }
-
-    .slot-label {
-      font-size: 10px;
-      font-weight: 800;
-      color: #7c674d;
-      line-height: 1;
-    }
-
-    .limit-badge {
-      position: absolute;
-      top: -5px;
-      right: -5px;
-      background: #ff595e;
-      color: #fff;
-      font-size: 10px;
-      font-weight: 900;
-      min-width: 17px;
-      height: 17px;
-      padding: 0 4px;
-      border-radius: 999px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.22);
-    }
-
-    .wallet-slot:disabled .limit-badge { background: #868e96; }
-
-    .action-row {
-      display: flex;
-      gap: 7px;
-      flex-shrink: 0;
-    }
-
-    .btn-action {
-      border: none;
-      border-radius: 11px;
-      height: clamp(36px, 5.4vh, 46px);
-      font-size: clamp(13px, 3.2vw, 16px);
-      font-weight: 900;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 5px;
-      transition: transform 0.1s;
-    }
-    .btn-action:active { transform: scale(0.97); }
-
-    .btn-clear {
-      flex: 1;
-      background: #f1f3f5;
-      color: #495057;
-    }
-
-    .btn-submit {
-      flex: 2.3;
-      background: var(--primary);
-      color: #fff;
-      box-shadow: 0 3px 0 var(--primary-dark);
-    }
-
-    .btn-vending-guide {
-      flex: 2.3;
-      background: #fff0f0;
-      color: #c92a2a;
-      border: 1.5px solid #ffc9c9;
-      box-shadow: none;
-    }
-
-    .btn-next-main {
-      flex: 2.3;
-      background: var(--accent);
-      color: #fff;
-      box-shadow: 0 3px 0 var(--accent-dark);
-    }
-
-    /* 키패드 모드 (돈 세기) */
-    .keypad-display {
-      display: flex;
-      align-items: center;
       justify-content: space-between;
-      background: #f8f9fa;
-      border: 2px solid #dee2e6;
-      border-radius: 11px;
-      padding: 4px 12px;
-      height: clamp(36px, 5.4vh, 46px);
-      flex-shrink: 0;
+      cursor: pointer;
+      overflow: hidden;
+      transition: transform 0.12s ease;
+    }
+    .unit-card:active:not(.closed) { transform: scale(0.96); }
+    .unit-card.closed {
+      background: #F5F5F5;
+      opacity: 0.72;
+      cursor: not-allowed;
     }
 
-    .keypad-label {
-      font-size: clamp(12px, 2.7vw, 14px);
+    .unit-num-badge {
+      width: clamp(36px, min(7vh, 11vw), 56px);
+      height: clamp(36px, min(7vh, 11vw), 56px);
+      border-radius: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(1.3rem, min(3.8vh, 6vw), 2.1rem);
+      font-weight: 900;
+      color: #FFFFFF;
+      text-shadow: 0 1px 3px rgba(0,0,0,0.45);
+      box-shadow: inset 0 2px 3px rgba(255,255,255,0.45), inset 0 -2px 4px rgba(0,0,0,0.22);
+    }
+
+    .unit-label {
+      font-size: clamp(0.85rem, 2.2vw, 1.05rem);
+      font-weight: 900;
+      color: var(--text);
+    }
+
+    .unit-count {
+      font-size: clamp(0.78rem, 2vw, 0.96rem);
       font-weight: 800;
       color: var(--muted);
     }
 
-    .keypad-value {
-      font-size: clamp(18px, 4.6vw, 26px);
-      font-weight: 900;
-      color: var(--text);
-    }
-
-    .keypad-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 5px;
-      flex: 1;
-      min-height: 0;
-    }
-
-    .key-btn {
-      border: none;
-      border-radius: 10px;
-      height: clamp(34px, 5.2vh, 46px);
-      background: #f4f6f8;
-      color: var(--text);
-      font-size: clamp(15px, 3.6vw, 21px);
-      font-weight: 900;
-      cursor: pointer;
-      box-shadow: 0 2px 0 #d5dbe1;
-      transition: transform 0.08s;
-    }
-
-    .key-btn:active { transform: translateY(2px); box-shadow: none; }
-
-    .key-btn.fn {
-      background: #ffe8cc;
-      color: #b55d00;
-      box-shadow: 0 2px 0 #f5c284;
-      font-size: clamp(13px, 3vw, 17px);
-    }
-
-    .key-btn.ok {
-      background: var(--primary);
-      color: #fff;
-      box-shadow: 0 2px 0 var(--primary-dark);
-      font-size: clamp(14px, 3.2vw, 17px);
-      grid-row: span 2;
-      height: auto;
-    }
-
-    .key-btn.next {
-      background: var(--accent);
-      color: #fff;
-      box-shadow: 0 2px 0 var(--accent-dark);
-    }
-
-    /* 가로 화면 (스마트폰 가로 / 태블릿 가로 - 버튼 & 자판기 잘림 완전 방지) */
-    @media (orientation: landscape) and (max-height: 620px) {
-      :root {
-        --paid-mm: clamp(0.38px, 0.085vw, 0.66px);
-        --vm-mm: clamp(0.36px, 0.075vw, 0.58px);
-      }
-      #app {
-        gap: 4px;
-        padding-top: calc(env(safe-area-inset-top, 0px) + 3px);
-        padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 4px);
-      }
-      .brand img { width: 22px; height: 22px; }
-      .brand-title { font-size: 14px; }
-      .score-pill { padding: 2px 8px; font-size: 12px; }
-      .icon-btn { height: 26px; padding: 0 7px; font-size: 11px; }
-      .seg-group { padding: 2px; }
-      .seg-btn { padding: 4px 3px; font-size: 11.5px; }
-
-      .workspace {
-        flex-direction: row;
-        align-items: stretch;
-        gap: 6px;
-      }
-      .stage-panel {
-        flex: 1.15;
-        min-height: 0;
-        gap: 4px;
-      }
-      .control-panel {
-        flex: 0.95;
-        max-height: none;
-        min-height: 0;
-        padding: 5px 7px;
-        gap: 5px;
-      }
-
-      .prompt-card { padding: 4px 8px; min-height: 0; gap: 6px; }
-      .product-col { min-width: 82px; gap: 2px; }
-      .item-emoji { font-size: clamp(20px, 5.5vh, 30px); }
-      .item-name { font-size: 13px; }
-      .price-tag { font-size: 14px; padding: 1px 8px 1px 12px; }
-      .paid-box { padding: 3px 6px; gap: 2px; }
-      .paid-header { font-size: 10px; }
-
-      .tray-card { padding: 5px 7px; }
-      .tray-header { margin-bottom: 3px; }
-      .tray-zone { padding: 3px 5px 4px; gap: 3px; }
-
-      /* 가로 화면 자판기 슬림 최적화 */
-      .vending-machine { padding: 5px 6px; gap: 4px; border-radius: 14px; }
-      .vm-mission-wrap { padding: 3px 7px; }
-      .vm-mission-text { font-size: 12px; }
-      .vm-led { padding: 2px 7px; min-width: 78px; }
-      .vm-led-val { font-size: 14px; }
-      .vm-showcase { padding: 4px; gap: 4px; }
-      .vm-slot { padding: 2px 3px 3px; border-radius: 8px; }
-      .vm-item-emoji { font-size: clamp(18px, 5.2vh, 26px); }
-      .vm-item-name { font-size: 10.5px; }
-      .vm-push-btn { padding: 2px 3px; font-size: 10.5px; border-radius: 6px; }
-      .vm-bottom { height: clamp(46px, 14vh, 62px); gap: 5px; }
-      .vm-bay { padding: 2px 5px 3px; }
-      .vm-dropped-item { padding: 1px 5px; font-size: 11px; }
-      .vm-dropped-item .em { font-size: 18px; }
-
-      .wallet-area { gap: 4px; }
-      .wallet-row { gap: 4px; }
-      .wallet-slot { padding: 3px 4px; border-radius: 8px; }
-      .wallet-slot.coin-slot {
-        min-width: clamp(42px, 6.2vw, 62px);
-        min-height: 0;
-        padding: 3px 5px;
-      }
-      .slot-label { font-size: 9px; }
-
-      .action-row { gap: 5px; }
-      .btn-action {
-        height: clamp(32px, 8.8vh, 40px);
-        font-size: 12.5px;
-        border-radius: 9px;
-      }
-
-      .keypad-display { height: clamp(30px, 8vh, 38px); }
-      .keypad-value { font-size: 18px; }
-      .keypad-grid {
-        grid-template-rows: repeat(4, minmax(0, 1fr));
-        gap: 4px;
-      }
-      .key-btn {
-        height: 100%;
-        min-height: 26px;
-        font-size: 15px;
-        border-radius: 8px;
-      }
-    }
-
-    /* iOS 설치 안내 모달 */
-    .modal-backdrop {
-      position: fixed;
+    .unit-done-tag {
+      position: absolute;
       inset: 0;
-      background: rgba(0, 0, 0, 0.45);
-      display: none;
+      background: rgba(255,255,255,0.52);
+      display: flex;
       align-items: center;
       justify-content: center;
-      z-index: 99;
-      padding: 16px;
+      pointer-events: none;
     }
-    .modal-backdrop.show { display: flex; }
-
-    .modal-box {
-      background: #fff;
-      border-radius: 18px;
-      padding: 20px;
-      max-width: 340px;
-      width: 100%;
-      text-align: center;
-      box-shadow: 0 12px 30px rgba(0,0,0,0.22);
-    }
-    .modal-box h3 { margin: 0 0 10px; font-size: 18px; }
-    .modal-box p { margin: 0 0 16px; font-size: 14px; line-height: 1.5; color: #495057; }
-    .modal-close {
-      border: none;
-      background: var(--primary);
-      color: #fff;
-      padding: 10px 24px;
+    .unit-done-tag span {
+      transform: rotate(-10deg);
+      border: 3px solid #2E7D32;
+      color: #2E7D32;
+      background: rgba(255,255,255,0.95);
+      font-size: clamp(0.85rem, 2.3vw, 1.1rem);
+      font-weight: 900;
+      padding: 2px 10px;
       border-radius: 10px;
-      font-size: 15px;
-      font-weight: 800;
-      cursor: pointer;
     }
 
+    /* 메타 배지 */
+    .game-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+    .part-badge {
+      padding: 5px 11px;
+      border-radius: 999px;
+      color: #fff;
+      font-weight: 900;
+      font-size: clamp(0.8rem, 2.1vw, 1rem);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .counter-pill {
+      background: var(--card);
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-weight: 900;
+      font-size: clamp(0.82rem, 2.1vw, 1.05rem);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+      white-space: nowrap;
+    }
+
+    .game-progress {
+      flex-shrink: 0;
+      height: clamp(7px, 1.1vh, 11px);
+      background: rgba(62,39,35,0.1);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .game-progress-fill {
+      height: 100%;
+      width: 0%;
+      transition: width 0.3s ease;
+      border-radius: 999px;
+    }
+
+    /* ===== 시각 블록 애니메이션 화면 ===== */
+    .anim-stage {
+      flex: 1;
+      min-height: 0;
+      background: var(--card);
+      border-radius: 24px;
+      box-shadow: var(--shadow);
+      padding: clamp(8px, 1.6vh, 18px) clamp(8px, 2vw, 20px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      gap: clamp(6px, 1.2vh, 12px);
+    }
+
+    .anim-eq-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      flex-shrink: 0;
+    }
+    .anim-eq {
+      font-size: clamp(1.25rem, min(4.1vh, 5.5vw), 2.55rem);
+      font-weight: 900;
+      color: var(--text);
+      text-align: center;
+      line-height: 1.15;
+    }
+    .anim-eq .hl-ten { color: #E53935; }
+    .anim-eq .hl-ans { color: #2E7D32; }
+    .anim-hint {
+      font-size: clamp(0.8rem, min(2.1vh, 3.1vw), 1.05rem);
+      font-weight: 800;
+      color: var(--muted);
+      min-height: 1.3em;
+      text-align: center;
+    }
+
+    .block-arena {
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(8px, 2vw, 24px);
+    }
+    .block-arena.multi {
+      --cell: clamp(14px, min(5.1vh, 6.1vw), 38px);
+      --bgap: clamp(2px, 0.4vh, 4px);
+    }
+
+    .arena-side {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(6px, 1.5vw, 16px);
+    }
+    .arena-side.tight {
+      gap: clamp(4px, 0.8vw, 8px);
+    }
+
+    .frame-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: clamp(4px, 0.8vh, 8px);
+    }
+
+    .frames-pair {
+      display: flex;
+      align-items: center;
+      gap: clamp(4px, 0.8vw, 8px);
+    }
+
+    .ten-frame {
+      display: grid;
+      grid-template-columns: repeat(2, var(--cell));
+      grid-template-rows: repeat(5, var(--cell));
+      gap: var(--bgap);
+      padding: clamp(5px, 0.8vh, 8px);
+      border-radius: 14px;
+      background: #FFFDF7;
+      border: 3px solid #E6D9C6;
+      box-shadow: inset 0 2px 6px rgba(62,39,35,0.06);
+      transition: border-color 0.3s ease, box-shadow 0.3s ease, background 0.3s ease, opacity 0.3s ease;
+    }
+    .ten-frame.is-ten {
+      border-color: rgb(255, 0, 0);
+      background: #FFF0F0;
+      box-shadow: 0 0 0 3px rgba(255, 0, 0, 0.16);
+    }
+    .ten-frame.is-ghost {
+      border-style: dashed;
+      border-color: rgba(141, 110, 99, 0.35);
+      background: #FFFDF9;
+      box-shadow: none;
+    }
+
+    .slot {
+      width: var(--cell);
+      height: var(--cell);
+      border-radius: clamp(4px, 0.8vh, 8px);
+      background: rgba(62,39,35,0.04);
+      border: 1.5px dashed rgba(62,39,35,0.11);
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .block {
+      width: 100%;
+      height: 100%;
+      border-radius: clamp(4px, 0.8vh, 8px);
+      border: 1.5px solid rgba(0, 0, 0, 0.18);
+      box-shadow:
+        inset 0 2px 3px rgba(255, 255, 255, 0.48),
+        inset 0 -2px 3px rgba(0, 0, 0, 0.24);
+      transition: background-color 0.32s ease, transform 0.25s ease, opacity 0.2s ease;
+    }
+    /* 반투명(더 투명하게 처리하여 남은 실선 블록과 명확히 구분) */
+    .block.ghost {
+      opacity: 0.13;
+      filter: saturate(0.55);
+      border: 1.5px dashed rgba(0, 0, 0, 0.28);
+      box-shadow: none;
+    }
+    .block.pop { animation: blockPop 0.26s ease; }
+
+    .flying-block {
+      position: fixed;
+      z-index: 80;
+      pointer-events: none;
+      border-radius: clamp(4px, 0.8vh, 8px);
+      border: 1.5px solid rgba(0, 0, 0, 0.18);
+      box-shadow:
+        0 8px 18px rgba(0, 0, 0, 0.25),
+        inset 0 2px 3px rgba(255, 255, 255, 0.5),
+        inset 0 -2px 3px rgba(0, 0, 0, 0.22);
+    }
+
+    .frame-num {
+      min-width: clamp(40px, 8vw, 62px);
+      padding: 2px 10px;
+      border-radius: 999px;
+      background: #FFFDF7;
+      border: 3px solid #D7CCC8;
+      font-size: clamp(0.92rem, min(2.6vh, 3.8vw), 1.35rem);
+      font-weight: 900;
+      text-align: center;
+      color: var(--text);
+      transition: border-color 0.3s ease, transform 0.25s ease, opacity 0.3s ease;
+    }
+    .frame-num.is-ghost {
+      border-style: dashed;
+      opacity: 0.52;
+    }
+    .frame-num.pulse { transform: scale(1.1); }
+
+    .arena-op {
+      font-size: clamp(1.35rem, min(4.2vh, 5.8vw), 2.5rem);
+      font-weight: 900;
+      color: var(--muted);
+      flex-shrink: 0;
+      line-height: 1;
+    }
+    .arena-op.eq-op-mid {
+      color: var(--accent);
+    }
+
+    .anim-controls {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      flex-shrink: 0;
+      width: 100%;
+    }
+
+    .ctrl-btn {
+      border: none;
+      border-radius: 15px;
+      padding: clamp(8px, 1.3vh, 12px) clamp(12px, 2.4vw, 18px);
+      font-size: clamp(0.85rem, 2.2vw, 1.02rem);
+      font-weight: 900;
+      background: var(--card);
+      color: var(--text);
+      box-shadow: 0 4px 0 rgba(62,39,35,0.14);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .ctrl-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(62,39,35,0.14); }
+    .ctrl-btn.primary {
+      flex: 1;
+      max-width: 240px;
+      background: #66BB6A;
+      color: #FFFFFF;
+      box-shadow: 0 4px 0 #388E3C;
+    }
+    .ctrl-btn.primary:active { box-shadow: 0 1px 0 #388E3C; }
+
+    /* 모바일 세로 화면: 4판(빈칸/등호) 애니메이션을 위·아래 2줄로 깔끔하게 배치 */
+    @media (orientation: portrait) and (max-width: 580px) {
+      .block-arena.multi {
+        flex-direction: column;
+        gap: clamp(4px, 1vh, 10px);
+        --cell: clamp(15px, min(4.0vh, 8.6vw), 31px);
+      }
+      .block-arena.multi .arena-op.eq-op-mid {
+        font-size: clamp(1.2rem, 3vh, 1.7rem);
+      }
+    }
+
+    /* 높이가 낮은 모바일 가로 화면 대응 */
+    @media (max-height: 460px) {
+      .anim-stage { padding: 6px 10px; gap: 4px; }
+      .anim-eq { font-size: clamp(1.08rem, 4.4vh, 1.75rem); }
+      .anim-hint { font-size: clamp(0.74rem, 2.8vh, 0.94rem); }
+      .ten-frame { padding: 4px; border-width: 2px; border-radius: 10px; }
+      .frame-num { font-size: 0.85rem; padding: 1px 8px; border-width: 2px; min-width: 34px; }
+      .ctrl-btn { padding: 6px 10px; font-size: 0.8rem; }
+    }
+
+    /* ===== 게임 화면 ===== */
+    .play-area {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      gap: clamp(8px, 1.6vh, 15px);
+    }
+
+    .question-card {
+      flex: 1;
+      min-height: 0;
+      background: var(--card);
+      border-radius: 24px;
+      box-shadow: var(--shadow);
+      padding: clamp(10px, 2vh, 22px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(8px, 1.8vh, 16px);
+    }
+
+    .equation {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: nowrap;
+      gap: clamp(5px, 1.6vw, 14px);
+      font-size: clamp(2.1rem, 8.5vw, 4.3rem);
+      font-weight: 900;
+      line-height: 1;
+    }
+    .equation.compact {
+      font-size: clamp(1.5rem, 6.1vw, 3.4rem);
+      gap: clamp(4px, 1.1vw, 10px);
+    }
+
+    .eq-op { color: var(--muted); }
+
+    .ans-box {
+      min-width: clamp(52px, 13.5vw, 94px);
+      height: clamp(52px, 11.5vh, 86px);
+      padding: 0 10px;
+      border-radius: 17px;
+      border: 4px dashed var(--accent);
+      background: #FFF8E1;
+      color: var(--accent);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+    .equation.compact .ans-box {
+      min-width: clamp(44px, 11.5vw, 80px);
+      height: clamp(46px, 10vh, 76px);
+    }
+    .ans-box.filled {
+      border-style: solid;
+      color: var(--text);
+      background: #FFFDE7;
+    }
+    .ans-box.ok {
+      border-style: solid;
+      border-color: var(--ok);
+      background: #E8F5E9;
+      color: var(--ok);
+      transform: scale(1.08);
+    }
+    .ans-box.bad {
+      border-style: solid;
+      border-color: var(--bad);
+      background: #FFEBEE;
+      color: var(--bad);
+      animation: shake 0.35s ease;
+    }
+
+    .feedback {
+      min-height: 1.4em;
+      font-size: clamp(0.95rem, 2.7vw, 1.3rem);
+      font-weight: 900;
+      text-align: center;
+      color: var(--muted);
+    }
+    .feedback.ok { color: var(--ok); }
+    .feedback.bad { color: var(--bad); }
+
+    /* 키패드 */
+    .keypad {
+      flex: 1.25;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(4, 1fr);
+      gap: clamp(6px, 1.2vh, 11px);
+    }
+
+    .key {
+      border: none;
+      border-radius: 17px;
+      background: var(--card);
+      color: var(--text);
+      font-size: clamp(1.45rem, 4.3vh, 2.35rem);
+      font-weight: 900;
+      box-shadow: 0 5px 0 rgba(62,39,35,0.14);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.06s ease;
+    }
+    .key:active {
+      transform: translateY(4px);
+      box-shadow: 0 1px 0 rgba(62,39,35,0.14);
+    }
+    .key.del {
+      background: #ECEFF1;
+      color: #455A64;
+      font-size: clamp(1.15rem, 3.2vh, 1.7rem);
+    }
+    .key.submit {
+      background: #66BB6A;
+      color: #FFFFFF;
+      font-size: clamp(1.1rem, 3vh, 1.6rem);
+      box-shadow: 0 5px 0 #388E3C;
+    }
+    .key.submit:active { box-shadow: 0 1px 0 #388E3C; }
+
+    /* 축하 모달 & 불꽃/폭죽 캔버스 */
     #confettiCanvas {
       position: fixed;
       inset: 0;
+      width: 100%;
+      height: 100%;
       pointer-events: none;
-      z-index: 50;
+      z-index: 90;
     }
 
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(62, 39, 35, 0.58);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 100;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      width: 100%;
+      max-width: 400px;
+      background: #FFFDF7;
+      border-radius: 28px;
+      padding: 24px 20px;
+      text-align: center;
+      box-shadow: 0 16px 40px rgba(0,0,0,0.28);
+      animation: popIn 0.35s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+    }
+    .modal-trophy {
+      font-size: 4rem;
+      line-height: 1;
+      margin-bottom: 8px;
+      animation: bounce 0.85s infinite alternate;
+    }
+    .modal-stars {
+      font-size: 1.6rem;
+      letter-spacing: 6px;
+      margin-bottom: 6px;
+    }
+    .modal h2 {
+      margin: 0 0 8px 0;
+      font-size: 1.55rem;
+      color: #E65100;
+    }
+    .modal p {
+      margin: 0 0 18px 0;
+      font-size: 1.02rem;
+      font-weight: 700;
+      color: #5D4037;
+      line-height: 1.5;
+    }
+    .modal-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .modal-btn {
+      width: 100%;
+      border: none;
+      border-radius: 16px;
+      padding: 13px;
+      background: #FF7043;
+      color: #fff;
+      font-size: 1.1rem;
+      font-weight: 900;
+      box-shadow: 0 4px 0 #D84315;
+      cursor: pointer;
+    }
+    .modal-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #D84315; }
+    .modal-btn.secondary {
+      background: #EFEBE9;
+      color: #5D4037;
+      box-shadow: 0 4px 0 #BCAAA4;
+    }
+    .modal-btn.secondary:active { box-shadow: 0 1px 0 #BCAAA4; }
+
+    /* 가로 화면 대응 */
+    @media (orientation: landscape) and (min-width: 600px) {
+      .part-grid {
+        grid-template-columns: repeat(3, 1fr);
+        grid-template-rows: 1fr;
+      }
+      .part-head {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+      }
+      .play-area {
+        flex-direction: row;
+        align-items: stretch;
+      }
+      .question-card { flex: 1.15; }
+      .keypad {
+        flex: 0.95;
+        max-width: 380px;
+      }
+      .unit-grid {
+        grid-template-columns: repeat(5, 1fr);
+        grid-template-rows: repeat(2, 1fr);
+      }
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-8px); }
+      75% { transform: translateX(8px); }
+    }
     @keyframes popIn {
-      from { transform: scale(0.72); opacity: 0; }
+      from { transform: scale(0.75); opacity: 0; }
       to { transform: scale(1); opacity: 1; }
+    }
+    @keyframes bounce {
+      from { transform: translateY(0); }
+      to { transform: translateY(-10px); }
+    }
+    @keyframes blockPop {
+      0% { transform: scale(0.45); opacity: 0.2; }
+      100% { transform: scale(1); opacity: 1; }
     }
   </style>
 </head>
 <body>
-  <!-- 폴백 SVG 화폐용 그라데이션 정의 -->
-  <svg width="0" height="0" style="position:absolute;overflow:hidden;" aria-hidden="true">
-    <defs>
-      <radialGradient id="grad-c10" cx="32%" cy="28%" r="72%">
-        <stop offset="0%" stop-color="#f3b27a" />
-        <stop offset="55%" stop-color="#c97136" />
-        <stop offset="100%" stop-color="#8b4216" />
-      </radialGradient>
-      <radialGradient id="grad-silver" cx="30%" cy="26%" r="74%">
-        <stop offset="0%" stop-color="#ffffff" />
-        <stop offset="50%" stop-color="#d8e0e8" />
-        <stop offset="88%" stop-color="#a8b3be" />
-        <stop offset="100%" stop-color="#87939f" />
-      </radialGradient>
-      <linearGradient id="grad-b1000" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stop-color="#dff1ff" />
-        <stop offset="48%" stop-color="#85c4f5" />
-        <stop offset="100%" stop-color="#3887cf" />
-      </linearGradient>
-      <linearGradient id="grad-b5000" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stop-color="#fff0d8" />
-        <stop offset="48%" stop-color="#f5ae68" />
-        <stop offset="100%" stop-color="#cf6f29" />
-      </linearGradient>
-      <linearGradient id="grad-b10000" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stop-color="#e4f9e6" />
-        <stop offset="48%" stop-color="#76cc87" />
-        <stop offset="100%" stop-color="#2f8f48" />
-      </linearGradient>
-      <linearGradient id="grad-b50000" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stop-color="#fff7cc" />
-        <stop offset="48%" stop-color="#f1cb59" />
-        <stop offset="100%" stop-color="#c9931a" />
-      </linearGradient>
-      <linearGradient id="grad-holo" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stop-color="#ffe066" stop-opacity="0.85" />
-        <stop offset="35%" stop-color="#74c0fc" stop-opacity="0.85" />
-        <stop offset="70%" stop-color="#f783ac" stop-opacity="0.85" />
-        <stop offset="100%" stop-color="#63e6be" stop-opacity="0.85" />
-      </linearGradient>
-    </defs>
-  </svg>
+  <div class="app">
+    <!-- 1. 홈 화면 -->
+    <section id="homeScreen" class="screen active">
+      <header class="topbar">
+        <div class="brand">
+          <img src="./icon.png" alt="아이콘" onerror="this.style.display='none'" />
+          <h1>어린이 덧셈 놀이</h1>
+        </div>
+        <div class="top-actions">
+          <button id="installBtn" class="icon-btn install hidden" type="button">📲 앱 설치</button>
+          <button id="soundHomeBtn" class="icon-btn" type="button">🔊 소리</button>
+        </div>
+      </header>
+      <main id="partGrid" class="part-grid"></main>
+    </section>
 
-  <canvas id="confettiCanvas"></canvas>
+    <!-- 2. 소 단위 선택 화면 -->
+    <section id="unitScreen" class="screen">
+      <header class="topbar">
+        <button id="unitBackBtn" class="icon-btn" type="button">← 홈</button>
+        <div class="game-meta">
+          <span id="unitPartBadge" class="part-badge"></span>
+          <span id="unitTotalPill" class="counter-pill">0 / 0</span>
+        </div>
+        <button id="soundUnitBtn" class="icon-btn" type="button">🔊</button>
+      </header>
+      <main id="unitGrid" class="unit-grid"></main>
+    </section>
 
-  <div id="app">
-    <header class="header">
-      <div class="brand">
-        <img src="./icon.png" alt="아이콘" onerror="this.style.display='none'" />
-        <span class="brand-title">어린이 화폐 놀이</span>
+    <!-- 3. 소 단위 시작 전 시각 애니메이션 화면 -->
+    <section id="animScreen" class="screen">
+      <header class="topbar">
+        <button id="animBackBtn" class="icon-btn" type="button">← 소단위</button>
+        <div class="game-meta">
+          <span id="animBadge" class="part-badge"></span>
+          <span id="animStepPill" class="counter-pill">1 / 1</span>
+        </div>
+        <button id="soundAnimBtn" class="icon-btn" type="button">🔊</button>
+      </header>
+
+      <div class="anim-stage">
+        <div class="anim-eq-box">
+          <div id="animEq" class="anim-eq"></div>
+          <div id="animHint" class="anim-hint"></div>
+        </div>
+
+        <div id="blockArena" class="block-arena"></div>
+
+        <div class="anim-controls">
+          <button id="animReplayBtn" class="ctrl-btn" type="button">🔄 다시</button>
+          <button id="animPauseBtn" class="ctrl-btn" type="button">⏸ 멈춤</button>
+          <button id="animSkipBtn" class="ctrl-btn primary" type="button">🎮 문제 풀기</button>
+        </div>
       </div>
-      <div class="header-actions">
-        <div class="score-pill">⭐ <span id="scoreVal">0</span></div>
-        <button class="icon-btn" id="hintBtn">💡 힌트</button>
-        <button class="icon-btn" id="soundBtn">🔊</button>
-        <button class="icon-btn install-btn" id="installBtn">📲 설치</button>
+    </section>
+
+    <!-- 4. 게임 풀이 화면 -->
+    <section id="gameScreen" class="screen">
+      <header class="topbar">
+        <button id="gameBackBtn" class="icon-btn" type="button">← 소단위</button>
+        <div class="game-meta">
+          <span id="gameBadge" class="part-badge"></span>
+          <span id="counterPill" class="counter-pill">0 / 0</span>
+        </div>
+        <div class="top-actions">
+          <button id="rewatchBtn" class="icon-btn" type="button" title="원리 다시 보기">🎬</button>
+          <button id="soundGameBtn" class="icon-btn" type="button">🔊</button>
+        </div>
+      </header>
+
+      <div class="game-progress">
+        <div id="gameProgressFill" class="game-progress-fill"></div>
       </div>
-    </header>
 
-    <nav class="toolbar">
-      <div class="seg-group modes" id="modeGroup">
-        <button class="seg-btn" data-mode="pay">🛒 돈 내기</button>
-        <button class="seg-btn" data-mode="count">🪙 돈 세기</button>
-        <button class="seg-btn" data-mode="change">💵 거스름돈</button>
-        <button class="seg-btn" data-mode="vending">🥤 자판기</button>
+      <main class="play-area">
+        <div class="question-card">
+          <div id="equation" class="equation"></div>
+          <div id="feedback" class="feedback">정답을 눌러 보세요!</div>
+        </div>
+        <div id="keypad" class="keypad" aria-label="숫자 키패드"></div>
+      </main>
+    </section>
+  </div>
+
+  <!-- 축하 불꽃놀이 & 색종이 캔버스 -->
+  <canvas id="confettiCanvas" class="hidden"></canvas>
+
+  <!-- 소 단위 / 전체 완료 축하 모달 -->
+  <div id="celebrateModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-trophy">🏆</div>
+      <div class="modal-stars">🌟⭐🌟</div>
+      <h2 id="celebrateTitle">우와! 소 단위 완성!</h2>
+      <p id="celebrateDesc"></p>
+      <div class="modal-actions">
+        <button id="celebrateNextBtn" class="modal-btn" type="button">다음 소 단위 도전하기 ▶</button>
+        <button id="celebrateListBtn" class="modal-btn secondary" type="button">소 단위 목록으로</button>
       </div>
-      <div class="seg-group levels" id="levelGroup">
-        <button class="seg-btn" data-level="1">초급</button>
-        <button class="seg-btn" data-level="2">중급</button>
-        <button class="seg-btn" data-level="3">고급</button>
-      </div>
-    </nav>
-
-    <main class="workspace">
-      <section class="stage-panel">
-        <!-- 기본 모드용 문제 카드 -->
-        <div class="prompt-card" id="promptCard">
-          <div class="product-col">
-            <div class="product-top">
-              <span class="item-emoji" id="itemEmoji">🍬</span>
-              <span class="item-name" id="itemName">사탕</span>
-            </div>
-            <div class="price-tag" id="priceTag">500원</div>
-          </div>
-
-          <div class="prompt-right">
-            <div class="prompt-msg" id="promptMsg">물건값만큼 돈을 내주세요!</div>
-            <div class="rule-badge" id="ruleBadge"></div>
-
-            <!-- 거스름돈 모드: 손님이 낸 돈 이미지 -->
-            <div class="paid-box" id="paidBox">
-              <div class="paid-header">
-                <span>손님이 낸 돈</span>
-                <span id="paidAmountHint"></span>
-              </div>
-              <div class="paid-visual" id="paidVisual"></div>
-            </div>
-          </div>
-        </div>
-
-        <!-- 기본 모드용 계산대 쟁반 -->
-        <div class="tray-card" id="trayCard">
-          <div class="tray-header">
-            <span class="tray-title" id="trayTitle">💰 계산대 쟁반 (누르면 빠집니다)</span>
-            <span class="tray-sum" id="traySum">합계: 0원</span>
-          </div>
-          <div class="tray-items" id="trayItems"></div>
-        </div>
-
-        <!-- 🥤 자판기 모드 전용 본체 -->
-        <div class="vending-machine" id="vendingMachine">
-          <div class="vm-top">
-            <div class="vm-mission-wrap">
-              <span class="vm-mission-text" id="vmMissionText">🎯 딸기우유를 뽑아주세요!</span>
-              <span class="vm-exact-tag" id="vmExactTag">거스름돈 없음</span>
-            </div>
-            <div class="vm-led" id="vmLed">
-              <span class="vm-led-label">투입 금액</span>
-              <span class="vm-led-val" id="vmLedVal">0원</span>
-            </div>
-          </div>
-
-          <div class="vm-showcase" id="vmShowcase"></div>
-
-          <div class="vm-bottom">
-            <div class="vm-bay vm-pickup">
-              <div class="vm-bay-head"><span>📦 상품 출구</span></div>
-              <div class="vm-bay-body" id="vmPickupBody">
-                <span class="vm-bay-empty">여기로 나와요</span>
-              </div>
-            </div>
-            <div class="vm-bay vm-change">
-              <div class="vm-bay-head">
-                <span>🪙 거스름돈 반환구</span>
-                <span id="vmChangeSum"></span>
-              </div>
-              <div class="vm-bay-body vm-change-visual" id="vmChangeBody">
-                <span class="vm-bay-empty">잔돈 없음</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- 공통 피드백 오버레이 바 -->
-        <div class="feedback-bar" id="feedbackBar">
-          <span id="feedbackText">정답이에요!</span>
-          <button class="next-btn-inline" id="nextBtnInline" style="display:none;">다음 문제 ▶</button>
-        </div>
-      </section>
-
-      <!-- 지갑 패널 (돈 내기 / 거스름돈 / 자판기 공용) -->
-      <section class="control-panel" id="walletPanel">
-        <div class="wallet-area" id="walletArea"></div>
-        <div class="action-row">
-          <button class="btn-action btn-clear" id="clearTrayBtn">🗑️ 비우기</button>
-          <button class="btn-action btn-submit" id="checkTrayBtn">✅ 계산하기</button>
-        </div>
-      </section>
-
-      <!-- 키패드 패널 (돈 세기) -->
-      <section class="control-panel" id="keypadPanel" style="display:none;">
-        <div class="keypad-display">
-          <span class="keypad-label">내가 적은 금액</span>
-          <span class="keypad-value"><span id="keypadText">0</span>원</span>
-        </div>
-        <div class="keypad-grid">
-          <button class="key-btn" data-key="1">1</button>
-          <button class="key-btn" data-key="2">2</button>
-          <button class="key-btn" data-key="3">3</button>
-          <button class="key-btn fn" data-key="back">⌫</button>
-
-          <button class="key-btn" data-key="4">4</button>
-          <button class="key-btn" data-key="5">5</button>
-          <button class="key-btn" data-key="6">6</button>
-          <button class="key-btn fn" data-key="clear">지움</button>
-
-          <button class="key-btn" data-key="7">7</button>
-          <button class="key-btn" data-key="8">8</button>
-          <button class="key-btn" data-key="9">9</button>
-          <button class="key-btn ok" id="keypadSubmitBtn" data-key="submit">확인</button>
-
-          <button class="key-btn" data-key="0">0</button>
-          <button class="key-btn" data-key="00">00</button>
-          <button class="key-btn" data-key="000">000</button>
-        </div>
-      </section>
-    </main>
+    </div>
   </div>
 
   <!-- iOS 앱 설치 안내 모달 -->
-  <div class="modal-backdrop" id="iosModal">
-    <div class="modal-box">
-      <h3>📲 홈 화면에 앱으로 추가하기</h3>
-      <p>
-        사파리(Safari) 하단의 <strong>공유 버튼(□↑)</strong>을 누른 뒤<br />
-        <strong>'홈 화면에 추가'</strong>를 선택하면<br />
-        앱처럼 전체 화면으로 이용할 수 있어요!
-      </p>
-      <button class="modal-close" id="closeIosModal">알겠어요</button>
+  <div id="iosModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-trophy">📲</div>
+      <h2>홈 화면에 앱 추가</h2>
+      <p>Safari 하단(또는 상단)의 <b>공유 버튼(□↑)</b>을 누른 뒤<br /><b>'홈 화면에 추가'</b>를 선택해 주세요!</p>
+      <button id="iosCloseBtn" class="modal-btn" type="button">확인</button>
     </div>
   </div>
 
   <script>
     (() => {
-      // === 상태 저장 ===
-      const STORAGE_KEY = 'kids_money_game_state_v3';
-      const VALID_MODES = ['pay', 'count', 'change', 'vending'];
-      const defaultState = {
-        mode: 'pay',   // 'pay' | 'count' | 'change' | 'vending'
-        level: 1,      // 1 | 2 | 3
-        soundOn: true,
-        hintOn: true,
-        score: 0
+      // ===== 파이프(|) 문자열 압축 데이터 =====
+      const P_TITLES   = '한 자릿수 덧셈|빈칸 채우기|등호 완성하기'.split('|');
+      const P_ICONS    = '🍎|🧩|⚖️'.split('|');
+      const P_COLORS   = '#FF7043|#42A5F5|#AB47BC'.split('|');
+      const P_BGS      = '#FFF3E0|#E3F2FD|#F3E5F5'.split('|');
+      const KEYS       = '1|2|3|4|5|6|7|8|9|지우기|0|확인'.split('|');
+      const PRAISES    = '정답이에요! 🎉|참 잘했어요! ⭐|최고예요! 👍|대단해요! 🌟|멋져요! 🎈|짝짝짝! 👏'.split('|');
+      const RETRIES    = '다시 한번 생각해 볼까요?|조금만 더 힘내요!|천천히 세어 볼까요?'.split('|');
+      const CONF_COLS  = '#FF5252|#FFD740|#69F0AE|#40C4FF|#E040FB|#FFAB40|#FF00AA'.split('|');
+      // 1~10 블록 지정 RGB 색상 (1=255,0,0 ... 9=255,0,170, 10=255,0,0)
+      const BLOCK_RGB  = '255,0,0|255,170,0|170,255,0|0,255,0|0,255,170|0,170,255|0,0,255|170,0,255|255,0,170|255,0,0'.split('|');
+      // 축하 팡파르 & 자체 배경음 음계(Hz)
+      const FANFARE_HZ = '523.25|659.25|783.99|1046.50|783.99|880.00|1046.50|1318.51'.split('|').map(Number);
+      const FANFARE_MS = '110|110|110|200|110|110|160|460'.split('|').map(Number);
+      const BGM_MEL    = '523.25|659.25|783.99|659.25|880.00|783.99|659.25|587.33|523.25|587.33|659.25|783.99|659.25|587.33|523.25|0'.split('|').map(Number);
+      const BGM_BASS   = '261.63|0|392.00|0|349.23|0|329.63|0|261.63|0|329.63|0|293.66|0|261.63|0'.split('|').map(Number);
+
+      const blockColor = (n) => {
+        const idx = Math.max(1, Math.min(10, n)) - 1;
+        return `rgb(${BLOCK_RGB[idx]})`;
       };
+      const josa = (n, o, x) => ('013678'.includes(String(n % 10)) ? o : x);
+      const coin = () => Math.random() < 0.5;
 
-      let state = { ...defaultState };
-      try {
-        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-        if (saved && typeof saved === 'object') {
-          state = { ...defaultState, ...saved };
-          if (!VALID_MODES.includes(state.mode)) state.mode = 'pay';
+      function shuffle(arr) {
+        for (let i = arr.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [arr[i], arr[j]] = [arr[j], arr[i]];
         }
-      } catch (e) {}
-
-      function saveState() {
-        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+        return arr;
       }
 
-      const ALL_DENOMS = [10, 50, 100, 500, 1000, 5000, 10000, 50000];
-      const ALL_DENOMS_DESC = [...ALL_DENOMS].reverse();
-      const UNIT1_DENOMS = [10, 100, 1000, 10000];
+      // ===== 소 단위별 덱 생성 (9부터 1로, 이전 소 단위 출제 문제 제외) =====
+      function buildUnits(type) {
+        const minU = type === 2 ? 3 : 1;
+        const units = [];
 
-      // === 실사 이미지 자동 감지 (./money/10.png ~ 50000.png, jpg/webp 지원) ===
-      const realImageMap = {};
-      function tryLoadImage(url) {
-        return new Promise(resolve => {
-          const img = new Image();
-          img.onload = () => resolve(url);
-          img.onerror = () => resolve(null);
-          img.src = url;
-        });
-      }
+        for (let u = 9; u >= minU; u--) {
+          const deck = [];
+          const animItems = [];
 
-      async function preloadRealMoneyImages() {
-        const exts = ['png', 'jpg', 'webp'];
-        let loadedAny = false;
-        await Promise.all(ALL_DENOMS.map(async val => {
-          for (const ext of exts) {
-            const found = await tryLoadImage(`./money/${val}.${ext}`);
-            if (found) {
-              realImageMap[val] = found;
-              loadedAny = true;
-              break;
+          if (type === 0) {
+            for (let b = 1; b <= u; b++) {
+              const swapAdd = coin();
+              deck.push({
+                x: swapAdd ? b : u,
+                y: swapAdd ? u : b,
+                swapSide: coin(),
+                ans: u + b
+              });
+            }
+            for (let k = u; k >= 1; k--) {
+              animItems.push({ mode: 0, a: u, b: k });
+            }
+          } else if (type === 1) {
+            deck.push({ a: u, c: u + u, ans: u, swapAdd: coin(), swapSide: coin() });
+            for (let k = 1; k < u; k++) {
+              deck.push({ a: u, c: u + k, ans: k, swapAdd: coin(), swapSide: coin() });
+              deck.push({ a: k, c: u + k, ans: u, swapAdd: coin(), swapSide: coin() });
+            }
+            for (let k = u; k >= 1; k--) {
+              animItems.push({ mode: 1, a: u, b: k, c: u + k });
+            }
+          } else {
+            for (let a = 1; a <= u; a++) {
+              for (let b = a; b <= u; b++) {
+                for (let c = 1; c <= u; c++) {
+                  const d = a + b - c;
+                  if (d >= 1 && d <= u && c !== a && c !== b && Math.max(a, b, c, d) === u) {
+                    const swapPair = coin();
+                    deck.push({
+                      x: swapPair ? b : a,
+                      y: swapPair ? a : b,
+                      c,
+                      ans: d,
+                      swapBlank: coin(),
+                      swapSide: coin()
+                    });
+                  }
+                }
+              }
+            }
+            for (let k = u - 2; k >= 1; k--) {
+              animItems.push({ mode: 2, a: u, b: k, c: u - 1, d: k + 1 });
             }
           }
-        }));
-        if (loadedAny && currentProblem) renderUI();
+
+          units.push({
+            u,
+            total: deck.length,
+            solved: 0,
+            deck: shuffle(deck),
+            current: null,
+            closed: false,
+            seenAnim: false,
+            animItems
+          });
+        }
+        return units;
       }
 
-      // === 현실 가격대별 일반 상점 물건 목록 ===
-      const PRODUCT_CATALOG = [
-        { emoji: '🍬', name: '막대사탕', min: 200, max: 500 },
-        { emoji: '🎈', name: '풍선', min: 300, max: 800 },
-        { emoji: '✏️', name: '연필', min: 400, max: 900 },
-        { emoji: '🧽', name: '지우개', min: 500, max: 1000 },
-        { emoji: '🍪', name: '초코쿠키', min: 600, max: 1500 },
-        { emoji: '🧃', name: '사과주스', min: 800, max: 1800 },
-        { emoji: '🥛', name: '우유', min: 1000, max: 2200 },
-        { emoji: '🍙', name: '삼각김밥', min: 1100, max: 1900 },
-        { emoji: '🍦', name: '아이스크림', min: 1200, max: 2800 },
-        { emoji: '📓', name: '공책', min: 1200, max: 2600 },
-        { emoji: '🍩', name: '도넛', min: 1500, max: 3200 },
-        { emoji: '🍎', name: '사과', min: 1500, max: 3000 },
-        { emoji: '🥐', name: '소금빵', min: 2200, max: 3800 },
-        { emoji: '🥪', name: '샌드위치', min: 3000, max: 5800 },
-        { emoji: '🧁', name: '컵케이크', min: 3200, max: 5500 },
-        { emoji: '🖍️', name: '크레파스', min: 3500, max: 7800 },
-        { emoji: '🍔', name: '햄버거', min: 4500, max: 7900 },
-        { emoji: '🎨', name: '물감세트', min: 5500, max: 11500 },
-        { emoji: '🚗', name: '미니카', min: 6500, max: 14500 },
-        { emoji: '📚', name: '동화책', min: 8500, max: 16500 },
-        { emoji: '🦖', name: '공룡 피규어', min: 8000, max: 18500 },
-        { emoji: '🧸', name: '곰인형', min: 9500, max: 19800 },
-        { emoji: '⚽', name: '축구공', min: 11000, max: 22000 },
-        { emoji: '🍕', name: '치즈 피자', min: 13000, max: 24500 },
-        { emoji: '🎂', name: '생일 케이크', min: 22000, max: 39000 },
-        { emoji: '🧩', name: '블록 세트', min: 25000, max: 58000 },
-        { emoji: '🤖', name: '변신 로봇', min: 28000, max: 66000 },
-        { emoji: '🎒', name: '책가방', min: 32000, max: 68000 },
-        { emoji: '👟', name: '운동화', min: 36000, max: 74000 },
-        { emoji: '🛴', name: '킥보드', min: 45000, max: 79000 }
-      ];
+      // 메모리 내 상태 (종료 후 재시작해야 초기화)
+      const parts = [0, 1, 2].map((id) => {
+        const units = buildUnits(id);
+        return {
+          id,
+          units,
+          total: units.reduce((s, x) => s + x.total, 0)
+        };
+      });
 
-      // === 자판기 전용 현실 상품 목록 ===
-      const VENDING_CATALOG = [
-        { emoji: '💧', name: '생수', prices100: [600, 700, 800], prices50: [650, 750, 850] },
-        { emoji: '☕', name: '캔커피', prices100: [800, 900, 1000], prices50: [850, 950, 1050] },
-        { emoji: '🥛', name: '흰우유', prices100: [1000, 1100, 1200], prices50: [1050, 1150, 1250] },
-        { emoji: '🍓', name: '딸기우유', prices100: [1200, 1300, 1400], prices50: [1250, 1350, 1450] },
-        { emoji: '🍫', name: '초코우유', prices100: [1200, 1300, 1500], prices50: [1250, 1350, 1450] },
-        { emoji: '🥤', name: '콜라', prices100: [1200, 1400, 1500], prices50: [1250, 1350, 1550] },
-        { emoji: '🫧', name: '사이다', prices100: [1100, 1200, 1400], prices50: [1150, 1250, 1350] },
-        { emoji: '🍊', name: '오렌지주스', prices100: [1300, 1500, 1600], prices50: [1350, 1450, 1650] },
-        { emoji: '🍇', name: '포도주스', prices100: [1300, 1400, 1600], prices50: [1350, 1450, 1550] },
-        { emoji: '🧃', name: '사과주스', prices100: [1000, 1200, 1300], prices50: [1050, 1150, 1350] },
-        { emoji: '🍪', name: '초코쿠키', prices100: [1400, 1600, 1800], prices50: [1450, 1650, 1750] },
-        { emoji: '🥨', name: '프레첼', prices100: [1500, 1700, 1900], prices50: [1550, 1750, 1850] },
-        { emoji: '🍿', name: '팝콘', prices100: [1600, 1800, 2000], prices50: [1650, 1850, 1950] },
-        { emoji: '🍙', name: '삼각김밥', prices100: [1300, 1500, 1700], prices50: [1350, 1550, 1650] },
-        { emoji: '🧁', name: '머핀', prices100: [1800, 2000, 2200], prices50: [1850, 2150, 2250] },
-        { emoji: '🥪', name: '샌드위치', prices100: [2200, 2500, 2800], prices50: [2250, 2450, 2750] }
-      ];
+      const partSolved = (p) => p.units.reduce((s, x) => s + x.solved, 0);
+      const partClosed = (p) => p.units.every((x) => x.closed);
 
-      function pickProductForPrice(price) {
-        const matched = PRODUCT_CATALOG.filter(p => price >= p.min && price <= p.max);
-        if (matched.length > 0) return pickRandom(matched);
-        let best = PRODUCT_CATALOG[0];
-        let bestDist = Infinity;
-        for (const p of PRODUCT_CATALOG) {
-          const mid = (p.min + p.max) / 2;
-          const dist = Math.abs(mid - price);
-          if (dist < bestDist) { bestDist = dist; best = p; }
-        }
-        return best;
-      }
-
-      // === 실사 이미지 우선, 없을 시 실제 비율 SVG 렌더링 ===
-      function createMoneyVisual(val) {
-        if (realImageMap[val]) {
-          const typeCls = val < 1000 ? 'img-coin' : 'img-bill';
-          return `<img class="money-img ${typeCls} d-${val}" src="${realImageMap[val]}" alt="${fmt(val)}원" draggable="false" />`;
-        }
-        return createMoneySVG(val);
-      }
-
-      function createMoneySVG(val) {
-        const cls = `money-svg d-${val}`;
-        if (val === 10) {
-          return `<svg class="${cls}" viewBox="0 0 100 100" aria-label="10원">
-            <circle cx="50" cy="50" r="48" fill="url(#grad-c10)" stroke="#75340d" stroke-width="3.5"/>
-            <circle cx="50" cy="50" r="41" fill="none" stroke="#f7caa0" stroke-width="1.5" stroke-dasharray="3 2" opacity="0.7"/>
-            <g fill="#7a370e" opacity="0.28">
-              <rect x="33" y="72" width="34" height="6" rx="1"/>
-              <polygon points="36,72 64,72 58,60 42,60"/>
-              <rect x="40" y="48" width="20" height="12"/>
-              <polygon points="35,48 65,48 56,36 44,36"/>
-              <polygon points="43,36 57,36 50,22"/>
-            </g>
-            <text x="50" y="61" text-anchor="middle" font-size="42" font-weight="900" fill="#fff7ee" stroke="#6e2e09" stroke-width="2.5" paint-order="stroke">10</text>
-          </svg>`;
-        }
-        if (val === 50) {
-          return `<svg class="${cls}" viewBox="0 0 100 100" aria-label="50원">
-            <circle cx="50" cy="50" r="48" fill="url(#grad-silver)" stroke="#74808c" stroke-width="3.5"/>
-            <circle cx="50" cy="50" r="42" fill="none" stroke="#ffffff" stroke-width="1.5" stroke-dasharray="4 2" opacity="0.8"/>
-            <g stroke="#6c7884" stroke-width="3" fill="none" opacity="0.32" stroke-linecap="round">
-              <path d="M36 78 Q38 45 62 24"/>
-              <path d="M48 40 L40 33 M54 34 L48 26 M43 49 L34 44 M50 53 L60 49 M44 62 L55 59"/>
-            </g>
-            <text x="50" y="62" text-anchor="middle" font-size="40" font-weight="900" fill="#2b3440" stroke="#ffffff" stroke-width="2.2" paint-order="stroke">50</text>
-          </svg>`;
-        }
-        if (val === 100) {
-          return `<svg class="${cls}" viewBox="0 0 100 100" aria-label="100원">
-            <circle cx="50" cy="50" r="48" fill="url(#grad-silver)" stroke="#6c7782" stroke-width="3.5"/>
-            <circle cx="50" cy="50" r="42" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-dasharray="3.5 2" opacity="0.8"/>
-            <g fill="#5b6672" opacity="0.25">
-              <circle cx="50" cy="37" r="13"/>
-              <path d="M35 30 Q50 18 65 30 Z"/>
-              <path d="M27 78 Q31 54 50 53 Q69 54 73 78 Z"/>
-            </g>
-            <text x="50" y="61" text-anchor="middle" font-size="33" font-weight="900" fill="#1e2730" stroke="#ffffff" stroke-width="2.4" paint-order="stroke">100</text>
-          </svg>`;
-        }
-        if (val === 500) {
-          return `<svg class="${cls}" viewBox="0 0 100 100" aria-label="500원">
-            <circle cx="50" cy="50" r="48" fill="url(#grad-silver)" stroke="#5c6670" stroke-width="3.5"/>
-            <circle cx="50" cy="50" r="42" fill="none" stroke="#ffffff" stroke-width="2" stroke-dasharray="3 2" opacity="0.85"/>
-            <g fill="#4f5a66" opacity="0.26">
-              <path d="M22 44 Q42 20 56 42 Q70 22 80 34 Q68 50 52 52 Q36 58 22 44 Z"/>
-              <path d="M52 52 L68 74 L58 76 L46 56 Z"/>
-            </g>
-            <text x="50" y="62" text-anchor="middle" font-size="33" font-weight="900" fill="#192129" stroke="#ffffff" stroke-width="2.5" paint-order="stroke">500</text>
-          </svg>`;
-        }
-        if (val === 1000) {
-          return `<svg class="${cls}" viewBox="0 0 136 68" aria-label="1000원">
-            <rect x="1" y="1" width="134" height="66" rx="4" fill="url(#grad-b1000)" stroke="#1b5e9e" stroke-width="2"/>
-            <rect x="4.5" y="4.5" width="127" height="59" rx="2.5" fill="none" stroke="#ffffff" stroke-width="1" opacity="0.65"/>
-            <ellipse cx="23" cy="36" rx="13" ry="18" fill="#ffffff" opacity="0.34"/>
-            <g fill="#1d65ab" opacity="0.22">
-              <circle cx="62" cy="46" r="5"/><circle cx="70" cy="42" r="4"/><circle cx="58" cy="54" r="3.5"/>
-              <path d="M44 58 Q62 46 82 32" stroke="#1d65ab" stroke-width="2" fill="none"/>
-            </g>
-            <g transform="translate(88, 13)">
-              <ellipse cx="18" cy="24" rx="11" ry="13" fill="#e8f3fc" stroke="#1b5e9e" stroke-width="1.3"/>
-              <path d="M6 17 Q18 6 30 17 L27 20 Q18 13 9 20 Z" fill="#1b4f82"/>
-              <rect x="11" y="9" width="14" height="8" rx="2" fill="#1b4f82"/>
-              <path d="M13 24 Q14.5 23 16 24 M20 24 Q21.5 23 23 24" stroke="#1b4f82" stroke-width="1.3" fill="none"/>
-              <path d="M14 31 Q18 37 22 31" stroke="#1b4f82" stroke-width="1.5" fill="none"/>
-              <path d="M4 50 Q8 36 18 36 Q28 36 32 50 Z" fill="#2c75ba"/>
-              <path d="M14 36 L18 45 L22 36" fill="none" stroke="#ffffff" stroke-width="1.4"/>
-            </g>
-            <rect x="44" y="5" width="2.2" height="58" fill="url(#grad-holo)" opacity="0.7"/>
-            <text x="10" y="21" font-size="15.5" font-weight="900" fill="#0d4278" stroke="#ffffff" stroke-width="1.2" paint-order="stroke">1000</text>
-            <text x="58" y="16" font-size="7.5" font-weight="800" fill="#124a82">한국은행</text>
-            <text x="10" y="58" font-size="9" font-weight="900" fill="#0d4278">천원</text>
-            <text x="90" y="60" font-size="12" font-weight="900" fill="#ffffff" stroke="#0d4278" stroke-width="1.5" paint-order="stroke">1000</text>
-          </svg>`;
-        }
-        if (val === 5000) {
-          return `<svg class="${cls}" viewBox="0 0 142 68" aria-label="5000원">
-            <rect x="1" y="1" width="140" height="66" rx="4" fill="url(#grad-b5000)" stroke="#a85015" stroke-width="2"/>
-            <rect x="4.5" y="4.5" width="133" height="59" rx="2.5" fill="none" stroke="#ffffff" stroke-width="1" opacity="0.65"/>
-            <ellipse cx="24" cy="36" rx="13" ry="18" fill="#ffffff" opacity="0.34"/>
-            <rect x="41" y="42" width="12" height="12" rx="1.5" fill="url(#grad-holo)" stroke="#fff" stroke-width="0.8"/>
-            <g stroke="#a85015" stroke-width="1.8" opacity="0.24" fill="none">
-              <path d="M62 60 L66 18 M74 60 L72 24"/>
-              <path d="M65 34 L56 29 M65 44 L76 38 M72 30 L82 26"/>
-            </g>
-            <g transform="translate(92, 13)">
-              <ellipse cx="18" cy="24" rx="11" ry="13" fill="#fff3e2" stroke="#994410" stroke-width="1.3"/>
-              <path d="M7 16 L18 7 L29 16 L26 20 L10 20 Z" fill="#82370b"/>
-              <path d="M13 24 Q14.5 23 16 24 M20 24 Q21.5 23 23 24" stroke="#82370b" stroke-width="1.3" fill="none"/>
-              <path d="M14 31 Q18 36 22 31" stroke="#82370b" stroke-width="1.4" fill="none"/>
-              <path d="M4 50 Q8 36 18 36 Q28 36 32 50 Z" fill="#c76420"/>
-              <path d="M14 36 L18 45 L22 36" fill="none" stroke="#fff4e6" stroke-width="1.4"/>
-            </g>
-            <text x="10" y="21" font-size="15.5" font-weight="900" fill="#853506" stroke="#ffffff" stroke-width="1.2" paint-order="stroke">5000</text>
-            <text x="60" y="16" font-size="7.5" font-weight="800" fill="#853506">한국은행</text>
-            <text x="10" y="58" font-size="9" font-weight="900" fill="#853506">오천원</text>
-            <text x="94" y="60" font-size="12" font-weight="900" fill="#ffffff" stroke="#853506" stroke-width="1.5" paint-order="stroke">5000</text>
-          </svg>`;
-        }
-        if (val === 10000) {
-          return `<svg class="${cls}" viewBox="0 0 148 68" aria-label="10000원">
-            <rect x="1" y="1" width="146" height="66" rx="4" fill="url(#grad-b10000)" stroke="#1b6b32" stroke-width="2"/>
-            <rect x="4.5" y="4.5" width="139" height="59" rx="2.5" fill="none" stroke="#ffffff" stroke-width="1" opacity="0.65"/>
-            <ellipse cx="24" cy="36" rx="13" ry="18" fill="#ffffff" opacity="0.34"/>
-            <circle cx="47" cy="48" r="7" fill="url(#grad-holo)" stroke="#fff" stroke-width="0.9"/>
-            <g fill="#196930" opacity="0.2">
-              <circle cx="66" cy="24" r="4.5"/>
-              <circle cx="80" cy="24" r="4"/>
-              <polygon points="52,58 64,34 74,58"/>
-              <polygon points="64,58 76,30 88,58"/>
-            </g>
-            <g transform="translate(97, 13)">
-              <ellipse cx="18" cy="25" rx="11.5" ry="12.5" fill="#eefaf0" stroke="#18612c" stroke-width="1.3"/>
-              <path d="M9 17 Q18 5 27 17 Z" fill="#175227"/>
-              <path d="M8 15 L4 11 M28 15 L32 11" stroke="#175227" stroke-width="2.2" stroke-linecap="round"/>
-              <path d="M13 24 Q14.5 23 16 24 M20 24 Q21.5 23 23 24" stroke="#175227" stroke-width="1.3" fill="none"/>
-              <path d="M13 31 Q18 39 23 31" stroke="#175227" stroke-width="1.6" fill="none"/>
-              <path d="M3 50 Q7 36 18 36 Q29 36 33 50 Z" fill="#237a3b"/>
-              <circle cx="18" cy="44" r="4" fill="#ffe066" opacity="0.8"/>
-            </g>
-            <text x="9" y="21" font-size="14.5" font-weight="900" fill="#0f5222" stroke="#ffffff" stroke-width="1.2" paint-order="stroke">10000</text>
-            <text x="64" y="16" font-size="7.5" font-weight="800" fill="#0f5222">한국은행</text>
-            <text x="10" y="58" font-size="9" font-weight="900" fill="#0f5222">만원</text>
-            <text x="95" y="60" font-size="11.5" font-weight="900" fill="#ffffff" stroke="#0f5222" stroke-width="1.5" paint-order="stroke">10000</text>
-          </svg>`;
-        }
-        return `<svg class="${cls}" viewBox="0 0 154 68" aria-label="50000원">
-          <rect x="1" y="1" width="152" height="66" rx="4" fill="url(#grad-b50000)" stroke="#9e6d0b" stroke-width="2"/>
-          <rect x="4.5" y="4.5" width="145" height="59" rx="2.5" fill="none" stroke="#ffffff" stroke-width="1" opacity="0.7"/>
-          <ellipse cx="23" cy="36" rx="12.5" ry="18" fill="#ffffff" opacity="0.38"/>
-          <rect x="40" y="4.5" width="6.5" height="59" fill="url(#grad-holo)" opacity="0.85"/>
-          <g fill="#8c5c05" opacity="0.22">
-            <circle cx="72" cy="34" r="3.5"/><circle cx="78" cy="35" r="3.5"/><circle cx="75" cy="40" r="3.5"/>
-            <circle cx="81" cy="41" r="3.2"/><circle cx="77" cy="46" r="3"/>
-          </g>
-          <g transform="translate(103, 13)">
-            <ellipse cx="18" cy="24" rx="10.5" ry="12.5" fill="#fffbe6" stroke="#8c5c05" stroke-width="1.3"/>
-            <path d="M7 22 Q8 10 18 10 Q28 10 29 22 Q24 14 18 15 Q12 14 7 22 Z" fill="#5e3d03"/>
-            <circle cx="18" cy="10" r="3.5" fill="#5e3d03"/>
-            <path d="M13 24 Q14.5 23 16 24 M20 24 Q21.5 23 23 24" stroke="#5e3d03" stroke-width="1.2" fill="none"/>
-            <path d="M15.5 30 Q18 32 20.5 30" stroke="#a64b2a" stroke-width="1.2" fill="none"/>
-            <path d="M4 50 Q8 36 18 36 Q28 36 32 50 Z" fill="#d49a1e"/>
-            <path d="M12 37 L18 45 L24 37" fill="none" stroke="#ffffff" stroke-width="1.8"/>
-          </g>
-          <text x="9" y="21" font-size="14.5" font-weight="900" fill="#7a4e00" stroke="#ffffff" stroke-width="1.2" paint-order="stroke">50000</text>
-          <text x="66" y="16" font-size="7.5" font-weight="800" fill="#7a4e00">한국은행</text>
-          <text x="10" y="58" font-size="9" font-weight="900" fill="#7a4e00">오만원</text>
-          <text x="99" y="60" font-size="11.5" font-weight="900" fill="#ffffff" stroke="#7a4e00" stroke-width="1.5" paint-order="stroke">50000</text>
-        </svg>`;
-      }
-
-      // === 현재 문제 상태 ===
-      let currentProblem = null;
-      let trayCoins = [];
-      let keypadInput = '';
-      let isSolved = false;
-      const MAX_TRAY_ITEMS = 30;
-
-      // 자판기 전용 상태
-      let vmBalance = 0;
-      let vmDispensed = [];
-      let vmReturnedCoins = [];
-      let vmReturnedTotal = 0;
-
-      // === DOM 참조 ===
-      const scoreVal = document.getElementById('scoreVal');
-      const hintBtn = document.getElementById('hintBtn');
-      const soundBtn = document.getElementById('soundBtn');
-      const installBtn = document.getElementById('installBtn');
-      const modeGroup = document.getElementById('modeGroup');
-      const levelGroup = document.getElementById('levelGroup');
-
-      const promptCard = document.getElementById('promptCard');
-      const trayCard = document.getElementById('trayCard');
-      const itemEmoji = document.getElementById('itemEmoji');
-      const itemName = document.getElementById('itemName');
-      const priceTag = document.getElementById('priceTag');
-      const promptMsg = document.getElementById('promptMsg');
-      const ruleBadge = document.getElementById('ruleBadge');
-      const paidBox = document.getElementById('paidBox');
-      const paidAmountHint = document.getElementById('paidAmountHint');
-      const paidVisual = document.getElementById('paidVisual');
-
-      const trayTitle = document.getElementById('trayTitle');
-      const traySum = document.getElementById('traySum');
-      const trayItems = document.getElementById('trayItems');
-
-      // 자판기 DOM
-      const vendingMachine = document.getElementById('vendingMachine');
-      const vmMissionText = document.getElementById('vmMissionText');
-      const vmExactTag = document.getElementById('vmExactTag');
-      const vmLed = document.getElementById('vmLed');
-      const vmLedVal = document.getElementById('vmLedVal');
-      const vmShowcase = document.getElementById('vmShowcase');
-      const vmPickupBody = document.getElementById('vmPickupBody');
-      const vmChangeSum = document.getElementById('vmChangeSum');
-      const vmChangeBody = document.getElementById('vmChangeBody');
-
-      const feedbackBar = document.getElementById('feedbackBar');
-      const feedbackText = document.getElementById('feedbackText');
-      const nextBtnInline = document.getElementById('nextBtnInline');
-
-      const walletPanel = document.getElementById('walletPanel');
-      const walletArea = document.getElementById('walletArea');
-      const clearTrayBtn = document.getElementById('clearTrayBtn');
-      const checkTrayBtn = document.getElementById('checkTrayBtn');
-
-      const keypadPanel = document.getElementById('keypadPanel');
-      const keypadText = document.getElementById('keypadText');
-      const keypadSubmitBtn = document.getElementById('keypadSubmitBtn');
-
-      const iosModal = document.getElementById('iosModal');
-      const closeIosModal = document.getElementById('closeIosModal');
-
-      // === Web Audio 효과음 ===
+      let activePartId = null;
+      let activeUnitIdx = null;
+      let userInput = '';
+      let isLocked = false;
+      let soundOn = true;
       let audioCtx = null;
-      function getAudioCtx() {
+
+      // ===== Web Audio 사운드 & 자체 배경음 엔진 =====
+      function getAudio() {
         if (!audioCtx) {
           const AC = window.AudioContext || window.webkitAudioContext;
           if (AC) audioCtx = new AC();
@@ -1853,1296 +1064,1156 @@
         return audioCtx;
       }
 
-      function playSound(type) {
-        if (!state.soundOn) return;
-        const ctx = getAudioCtx();
+      function playTone(freq, durationMs, type = 'sine', gainVal = 0.14, delaySec = 0) {
+        if (!soundOn || !freq) return;
+        const ctx = getAudio();
         if (!ctx) return;
-        const now = ctx.currentTime;
-
-        if (type === 'coin') {
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(1450, now);
-          osc.frequency.exponentialRampToValueAtTime(2350, now + 0.08);
-          gain.gain.setValueAtTime(0.14, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
-          osc.connect(gain); gain.connect(ctx.destination);
-          osc.start(now); osc.stop(now + 0.15);
-        } else if (type === 'bill') {
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = 'triangle';
-          osc.frequency.setValueAtTime(340, now);
-          osc.frequency.exponentialRampToValueAtTime(520, now + 0.07);
-          gain.gain.setValueAtTime(0.13, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
-          osc.connect(gain); gain.connect(ctx.destination);
-          osc.start(now); osc.stop(now + 0.11);
-        } else if (type === 'pop') {
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(600, now);
-          osc.frequency.exponentialRampToValueAtTime(320, now + 0.07);
-          gain.gain.setValueAtTime(0.11, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
-          osc.connect(gain); gain.connect(ctx.destination);
-          osc.start(now); osc.stop(now + 0.09);
-        } else if (type === 'dispense') {
-          // 자판기 상품 떨어지는 소리 (윙 + 툭!)
-          const osc1 = ctx.createOscillator();
-          const g1 = ctx.createGain();
-          osc1.type = 'sine';
-          osc1.frequency.setValueAtTime(420, now);
-          osc1.frequency.exponentialRampToValueAtTime(140, now + 0.14);
-          g1.gain.setValueAtTime(0.18, now);
-          g1.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
-          osc1.connect(g1); g1.connect(ctx.destination);
-          osc1.start(now); osc1.stop(now + 0.17);
-
-          const osc2 = ctx.createOscillator();
-          const g2 = ctx.createGain();
-          osc2.type = 'triangle';
-          osc2.frequency.setValueAtTime(680, now + 0.12);
-          osc2.frequency.exponentialRampToValueAtTime(920, now + 0.22);
-          g2.gain.setValueAtTime(0.13, now + 0.12);
-          g2.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
-          osc2.connect(g2); g2.connect(ctx.destination);
-          osc2.start(now + 0.12); osc2.stop(now + 0.25);
-        } else if (type === 'changeReturn') {
-          // 동전 딸랑딸랑 쏟아지는 소리
-          [1650, 2100, 1850, 2400].forEach((freq, i) => {
-            const osc = ctx.createOscillator();
-            const gain = ctx.createGain();
-            osc.type = 'sine';
-            const t = now + i * 0.055;
-            osc.frequency.setValueAtTime(freq, t);
-            osc.frequency.exponentialRampToValueAtTime(freq * 1.2, t + 0.05);
-            gain.gain.setValueAtTime(0.1, t);
-            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
-            osc.connect(gain); gain.connect(ctx.destination);
-            osc.start(t); osc.stop(t + 0.1);
-          });
-        } else if (type === 'success') {
-          [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
-            const osc = ctx.createOscillator();
-            const gain = ctx.createGain();
-            osc.type = 'triangle';
-            const t = now + i * 0.085;
-            osc.frequency.setValueAtTime(freq, t);
-            gain.gain.setValueAtTime(0.16, t);
-            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
-            osc.connect(gain); gain.connect(ctx.destination);
-            osc.start(t); osc.stop(t + 0.23);
-          });
-        } else if (type === 'wrong') {
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = 'sawtooth';
-          osc.frequency.setValueAtTime(240, now);
-          osc.frequency.linearRampToValueAtTime(175, now + 0.18);
-          gain.gain.setValueAtTime(0.1, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
-          osc.connect(gain); gain.connect(ctx.destination);
-          osc.start(now); osc.stop(now + 0.23);
-        }
+        const now = ctx.currentTime + delaySec;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.0008, now);
+        gain.gain.exponentialRampToValueAtTime(gainVal, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + durationMs / 1000);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + durationMs / 1000 + 0.03);
       }
 
-      // === 폭죽 & 자동 스케일 ===
+      function sfxTap() { playTone(560, 50, 'triangle', 0.08); }
+      function sfxMove() { playTone(740, 75, 'sine', 0.085); }
+      function sfxStepDone() {
+        playTone(659.25, 95, 'triangle', 0.12, 0);
+        playTone(783.99, 130, 'triangle', 0.12, 0.07);
+      }
+      function sfxTen() {
+        playTone(523.25, 110, 'triangle', 0.13, 0);
+        playTone(659.25, 110, 'triangle', 0.13, 0.07);
+        playTone(1046.5, 220, 'triangle', 0.15, 0.14);
+      }
+      function sfxCorrect() {
+        playTone(659.25, 110, 'triangle', 0.16, 0);
+        playTone(880.00, 180, 'triangle', 0.16, 0.09);
+      }
+      function sfxWrong() {
+        playTone(260, 130, 'sine', 0.14, 0);
+        playTone(210, 170, 'sine', 0.12, 0.1);
+      }
+      function sfxFanfare() {
+        let offset = 0;
+        FANFARE_HZ.forEach((hz, idx) => {
+          playTone(hz, FANFARE_MS[idx], 'triangle', 0.17, offset);
+          playTone(hz / 2, FANFARE_MS[idx], 'sine', 0.07, offset);
+          offset += FANFARE_MS[idx] / 1000;
+        });
+      }
+
+      let bgmTimer = null;
+      let bgmStep = 0;
+      let animPaused = false;
+
+      function startBgm() {
+        stopBgm();
+        bgmStep = 0;
+        bgmTimer = setInterval(() => {
+          if (!soundOn || animPaused) return;
+          const m = BGM_MEL[bgmStep % BGM_MEL.length];
+          const b = BGM_BASS[bgmStep % BGM_BASS.length];
+          if (m) playTone(m, 230, 'sine', 0.055);
+          if (b) playTone(b, 300, 'triangle', 0.045);
+          bgmStep += 1;
+        }, 280);
+      }
+
+      function stopBgm() {
+        if (bgmTimer) clearInterval(bgmTimer);
+        bgmTimer = null;
+      }
+
+      // ===== DOM 요소 =====
+      const screens = {
+        home: document.getElementById('homeScreen'),
+        unit: document.getElementById('unitScreen'),
+        anim: document.getElementById('animScreen'),
+        game: document.getElementById('gameScreen')
+      };
+      const partGrid = document.getElementById('partGrid');
+      const unitPartBadge = document.getElementById('unitPartBadge');
+      const unitTotalPill = document.getElementById('unitTotalPill');
+      const unitGrid = document.getElementById('unitGrid');
+      const animBadge = document.getElementById('animBadge');
+      const animStepPill = document.getElementById('animStepPill');
+      const animEq = document.getElementById('animEq');
+      const animHint = document.getElementById('animHint');
+      const blockArena = document.getElementById('blockArena');
+      const animReplayBtn = document.getElementById('animReplayBtn');
+      const animPauseBtn = document.getElementById('animPauseBtn');
+      const animSkipBtn = document.getElementById('animSkipBtn');
+      const gameBadge = document.getElementById('gameBadge');
+      const counterPill = document.getElementById('counterPill');
+      const gameProgressFill = document.getElementById('gameProgressFill');
+      const equationEl = document.getElementById('equation');
+      const feedbackEl = document.getElementById('feedback');
+      const keypadEl = document.getElementById('keypad');
       const confettiCanvas = document.getElementById('confettiCanvas');
-      const cCtx = confettiCanvas.getContext('2d');
-      let confettiParticles = [];
-      let confettiAnimId = null;
+      const celebrateModal = document.getElementById('celebrateModal');
+      const celebrateTitle = document.getElementById('celebrateTitle');
+      const celebrateDesc = document.getElementById('celebrateDesc');
+      const celebrateNextBtn = document.getElementById('celebrateNextBtn');
+      const celebrateListBtn = document.getElementById('celebrateListBtn');
+      const installBtn = document.getElementById('installBtn');
+      const iosModal = document.getElementById('iosModal');
+      const soundBtns = [
+        document.getElementById('soundHomeBtn'),
+        document.getElementById('soundUnitBtn'),
+        document.getElementById('soundAnimBtn'),
+        document.getElementById('soundGameBtn')
+      ];
 
-      function fitAllScales() {
-        fitTrayScale();
-        fitWalletScale();
-        fitVmChangeScale();
-      }
-
-      function resizeCanvas() {
-        confettiCanvas.width = window.innerWidth;
-        confettiCanvas.height = window.innerHeight;
-        requestAnimationFrame(fitAllScales);
-      }
-      window.addEventListener('resize', resizeCanvas);
-      window.addEventListener('orientationchange', () => {
-        setTimeout(resizeCanvas, 120);
-        setTimeout(resizeCanvas, 320);
-      });
-
-      if (typeof ResizeObserver !== 'undefined') {
-        let lastTrayW = 0, lastTrayH = 0;
-        let lastWalW = 0, lastWalH = 0;
-        const ro = new ResizeObserver(entries => {
-          for (const entry of entries) {
-            const w = Math.round(entry.contentRect.width);
-            const h = Math.round(entry.contentRect.height);
-            if (entry.target === trayItems && (w !== lastTrayW || h !== lastTrayH)) {
-              lastTrayW = w; lastTrayH = h;
-              fitTrayScale();
-            } else if (entry.target === walletArea && (w !== lastWalW || h !== lastWalH)) {
-              lastWalW = w; lastWalH = h;
-              fitWalletScale();
-            }
-          }
-        });
-        ro.observe(trayItems);
-        ro.observe(walletArea);
-      }
-
-      function launchConfetti() {
-        const colors = ['#ff9f1c', '#2ec4b6', '#ff595e', '#ffca3a', '#1982c4', '#8ac926'];
-        confettiParticles = [];
-        for (let i = 0; i < 65; i++) {
-          confettiParticles.push({
-            x: window.innerWidth * (0.2 + Math.random() * 0.6),
-            y: window.innerHeight * 0.35,
-            vx: (Math.random() - 0.5) * 10,
-            vy: -Math.random() * 10 - 3,
-            size: Math.random() * 7 + 5,
-            color: colors[Math.floor(Math.random() * colors.length)],
-            rot: Math.random() * 360,
-            vrot: (Math.random() - 0.5) * 14,
-            life: 70 + Math.random() * 30
-          });
-        }
-        if (confettiAnimId) cancelAnimationFrame(confettiAnimId);
-        animateConfetti();
-      }
-
-      function animateConfetti() {
-        cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
-        confettiParticles = confettiParticles.filter(p => p.life > 0);
-        for (const p of confettiParticles) {
-          p.x += p.vx; p.y += p.vy; p.vy += 0.32; p.rot += p.vrot; p.life -= 1;
-          cCtx.save();
-          cCtx.translate(p.x, p.y);
-          cCtx.rotate((p.rot * Math.PI) / 180);
-          cCtx.fillStyle = p.color;
-          cCtx.globalAlpha = Math.min(1, p.life / 25);
-          cCtx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
-          cCtx.restore();
-        }
-        if (confettiParticles.length > 0) confettiAnimId = requestAnimationFrame(animateConfetti);
-        else cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
-      }
-
-      // === 유틸리티 ===
-      function fmt(num) { return Number(num).toLocaleString('ko-KR'); }
-      function randInt(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
-      function pickRandom(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
-
-      function toGreedyCoins(amount) {
-        const res = [];
-        let rem = amount;
-        for (let i = ALL_DENOMS.length - 1; i >= 0; i--) {
-          const d = ALL_DENOMS[i];
-          while (rem >= d) { res.push(d); rem -= d; }
-        }
-        return res;
-      }
-
-      function countBorrows(paid, price) {
-        let p = paid, c = price, borrow = 0, count = 0;
-        while (p > 0 || c > 0) {
-          const dp = (p % 10) - borrow;
-          const dc = c % 10;
-          if (dp < dc) { count++; borrow = 1; }
-          else { borrow = 0; }
-          p = Math.floor(p / 10);
-          c = Math.floor(c / 10);
-        }
-        return count;
-      }
-
-      function hasCarry(coins) {
-        let s10 = 0, s100 = 0, s1000 = 0;
-        for (const v of coins) {
-          if (v === 10 || v === 50) s10 += v;
-          else if (v === 100 || v === 500) s100 += v;
-          else if (v === 1000 || v === 5000) s1000 += v;
-        }
-        return s10 >= 100 || s100 >= 1000 || s1000 >= 10000;
-      }
-
-      function getRealisticPaidOptions(price) {
-        const opts = new Set();
-
-        if (price < 500) {
-          opts.add(500);
-        } else if (price < 1000) {
-          opts.add(1000);
-        } else if (price < 5000) {
-          const nextThousand = (Math.floor(price / 1000) + 1) * 1000;
-          opts.add(nextThousand);
-          if (price >= 3000) opts.add(5000);
-        } else if (price < 10000) {
-          const nextThousand = (Math.floor(price / 1000) + 1) * 1000;
-          if (nextThousand <= 9000) opts.add(nextThousand);
-          opts.add(10000);
-        } else if (price < 50000) {
-          const nextTenThousand = (Math.floor(price / 10000) + 1) * 10000;
-          opts.add(nextTenThousand);
-          if (price >= 25000) opts.add(50000);
-        }
-
-        return [...opts].filter(paid => {
-          if (paid <= price) return false;
-          const coins = toGreedyCoins(paid);
-          const minCoin = Math.min(...coins);
-          return (paid - minCoin) < price;
+      function showScreen(name) {
+        Object.entries(screens).forEach(([k, el]) => {
+          el.classList.toggle('active', k === name);
         });
       }
 
-      // === 1. 돈 내기 문제 생성 ===
-      function buildPayProblem(lv) {
-        if (lv === 1) {
-          const patterns = [
-            () => randInt(1, 3) * 1000 + randInt(1, 4) * 100,
-            () => randInt(1, 3) * 1000 + randInt(1, 3) * 100 + randInt(1, 4) * 10,
-            () => randInt(1, 2) * 10000 + randInt(1, 4) * 1000 + randInt(1, 3) * 100,
-            () => randInt(3, 4) * 100 + randInt(1, 4) * 10,
-            () => randInt(2, 4) * 1000 + randInt(1, 4) * 100
-          ];
-          const price = pickRandom(patterns)();
-          return {
-            item: pickProductForPrice(price),
-            price,
-            target: price,
-            walletDenoms: [...UNIT1_DENOMS],
-            walletLimits: null,
-            ruleNote: ''
-          };
-        }
+      // ===== 1. 홈 화면 =====
+      function renderHome() {
+        partGrid.innerHTML = '';
+        parts.forEach((p) => {
+          const solved = partSolved(p);
+          const closed = partClosed(p);
+          const doneUnits = p.units.filter((x) => x.closed).length;
+          const pct = Math.round((solved / p.total) * 100);
 
-        if (lv === 2) {
-          let price = 7700;
-          for (let attempt = 0; attempt < 60; attempt++) {
-            const tier = pickRandom(['small', 'mid', 'large', 'xlarge']);
-            let d10000 = 0, d1000 = 0, d100 = 0, d10 = 0;
-            if (tier === 'small') {
-              d100 = randInt(5, 9);
-              d10 = pickRandom([0, 5, 6, 7, 8, 9]);
-            } else if (tier === 'mid') {
-              d1000 = randInt(5, 9);
-              d100 = randInt(5, 9);
-              d10 = pickRandom([0, 0, 5, 6, 7, 8]);
-            } else if (tier === 'large') {
-              d10000 = randInt(1, 3);
-              d1000 = randInt(5, 9);
-              d100 = randInt(5, 9);
-            } else {
-              d10000 = randInt(5, 7);
-              d1000 = randInt(5, 9);
-              d100 = pickRandom([0, 5, 6, 7, 8]);
-            }
-            const cand = d10000 * 10000 + d1000 * 1000 + d100 * 100 + d10 * 10;
-            const highDigits = [d10000, d1000, d100, d10].filter(d => d >= 5).length;
-            if (cand >= 550 && cand <= 79000 && highDigits >= 2) { price = cand; break; }
-          }
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.className = 'part-card' + (closed ? ' closed' : '');
+          card.style.background = P_BGS[p.id];
+          card.style.borderColor = P_COLORS[p.id];
+          card.disabled = closed;
 
-          const walletLimits = {};
-          for (const u of UNIT1_DENOMS) {
-            const d = Math.floor(price / u) % 10;
-            walletLimits[u] = d >= 6 ? (d - 5) : 4;
-            walletLimits[u * 5] = 1;
-          }
-
-          return {
-            item: pickProductForPrice(price),
-            price,
-            target: price,
-            walletDenoms: [...ALL_DENOMS],
-            walletLimits,
-            ruleNote: '5단위(50·500·5천·5만원)를 섞어 내야 해요!'
-          };
-        }
-
-        const tiers = [
-          () => ({ price: randInt(12, 24) * 100 + pickRandom([0, 50]), maxBlocked: 1000 }),
-          () => ({ price: randInt(52, 88) * 100, maxBlocked: 5000 }),
-          () => ({ price: randInt(112, 248) * 100, maxBlocked: 10000 }),
-          () => ({ price: randInt(52, 76) * 1000 + pickRandom([0, 500]), maxBlocked: 50000 })
-        ];
-        const picked = pickRandom(tiers)();
-        return {
-          item: pickProductForPrice(picked.price),
-          price: picked.price,
-          target: picked.price,
-          walletDenoms: ALL_DENOMS.filter(d => d < picked.maxBlocked),
-          walletLimits: null,
-          ruleNote: `${fmt(picked.maxBlocked)}원 없이 작은 돈으로 내보세요!`
-        };
-      }
-
-      // === 2. 돈 세기 문제 생성 ===
-      function buildCountProblem(lv) {
-        const coins = [];
-
-        if (lv === 1) {
-          const shuffled = [...UNIT1_DENOMS].sort(() => Math.random() - 0.5);
-          const chosen = shuffled.slice(0, randInt(2, 4));
-          for (const u of chosen) {
-            const cnt = randInt(1, 4);
-            for (let i = 0; i < cnt; i++) coins.push(u);
-          }
-        } else if (lv === 2) {
-          let hasFiveUnit = false;
-          for (let attempt = 0; attempt < 30; attempt++) {
-            coins.length = 0;
-            hasFiveUnit = false;
-            const chosenUnits = UNIT1_DENOMS.filter(() => Math.random() < 0.72);
-            if (chosenUnits.length < 2) chosenUnits.push(100, 1000);
-            for (const u of chosenUnits) {
-              const useFive = Math.random() < 0.65 ? 1 : 0;
-              const useOne = randInt(useFive ? 0 : 1, 3);
-              if (useFive) { coins.push(u * 5); hasFiveUnit = true; }
-              for (let i = 0; i < useOne; i++) coins.push(u);
-            }
-            if (hasFiveUnit && coins.length >= 4 && coins.length <= 10) break;
-          }
-          if (!hasFiveUnit) coins.push(500, 100, 1000);
-        } else {
-          const carryScenarios = [
-            () => {
-              const arr = [50, 50];
-              for (let i = 0; i < randInt(2, 4); i++) arr.push(10);
-              for (let i = 0; i < randInt(1, 3); i++) arr.push(100);
-              if (Math.random() < 0.6) arr.push(500);
-              arr.push(1000);
-              return arr;
-            },
-            () => {
-              const arr = [500, 500];
-              for (let i = 0; i < randInt(2, 4); i++) arr.push(100);
-              if (Math.random() < 0.5) arr.push(50, 10, 10);
-              for (let i = 0; i < randInt(1, 3); i++) arr.push(1000);
-              if (Math.random() < 0.5) arr.push(5000);
-              return arr;
-            },
-            () => {
-              const arr = [500];
-              for (let i = 0; i < randInt(6, 7); i++) arr.push(100);
-              arr.push(1000, 1000);
-              if (Math.random() < 0.5) arr.push(50, 10);
-              return arr;
-            },
-            () => {
-              const arr = [5000, 5000];
-              for (let i = 0; i < randInt(1, 3); i++) arr.push(1000);
-              if (Math.random() < 0.6) arr.push(500, 100, 100);
-              if (Math.random() < 0.5) arr.push(10000);
-              return arr;
-            },
-            () => {
-              const arr = [50, 50, 10, 10, 10, 500, 500, 100, 100, 1000];
-              if (Math.random() < 0.5) arr.push(5000);
-              return arr;
-            }
-          ];
-          coins.push(...pickRandom(carryScenarios)());
-          if (!hasCarry(coins)) coins.push(500, 500);
-        }
-
-        coins.sort((a, b) => b - a);
-        return {
-          item: { emoji: '🐷', name: '저금통에 모인 돈' },
-          price: 0,
-          paid: 0,
-          paidCoins: [],
-          target: coins.reduce((s, v) => s + v, 0),
-          countCoins: coins,
-          ruleNote: lv === 3 ? '모아서 다음 자리로 올림이 생겨요!' : ''
-        };
-      }
-
-      // === 3. 거스름돈 문제 생성 ===
-      function buildChangeProblem(lv) {
-        let price = 0;
-        let paid = 0;
-        let found = false;
-
-        for (let attempt = 0; attempt < 350; attempt++) {
-          let candPrice = 0;
-
-          if (lv === 1) {
-            const tier = pickRandom(['under500', 'under1000', 'thousands', 'tenThousands']);
-            if (tier === 'under500') candPrice = randInt(2, 4) * 100;
-            else if (tier === 'under1000') candPrice = randInt(6, 9) * 100;
-            else if (tier === 'thousands') candPrice = randInt(1, 8) * 1000 + randInt(1, 9) * 100;
-            else candPrice = randInt(11, 39) * 1000;
-          } else if (lv === 2) {
-            const tier = pickRandom(['ten', 'hundred']);
-            if (tier === 'ten') {
-              candPrice = randInt(1, 8) * 1000 + randInt(1, 9) * 100 + randInt(1, 9) * 10;
-            } else {
-              candPrice = randInt(5, 38) * 1000 + randInt(1, 9) * 100;
-            }
-          } else {
-            candPrice = randInt(5, 45) * 1000 + randInt(1, 9) * 100 + randInt(1, 9) * 10;
-          }
-
-          const paidOpts = getRealisticPaidOptions(candPrice);
-          const validPaids = paidOpts.filter(candPaid => {
-            const b = countBorrows(candPaid, candPrice);
-            if (lv === 1) return b <= 1;
-            if (lv === 2) return b === 2;
-            return b === 3;
-          });
-
-          if (validPaids.length > 0) {
-            price = candPrice;
-            paid = pickRandom(validPaids);
-            found = true;
-            break;
-          }
-        }
-
-        if (!found) {
-          if (lv === 1) { price = 1600; paid = 2000; }
-          else if (lv === 2) { price = 1630; paid = 2000; }
-          else { price = 6550; paid = 10000; }
-        }
-
-        return {
-          item: pickProductForPrice(price),
-          price,
-          paid,
-          paidCoins: toGreedyCoins(paid),
-          target: paid - price,
-          walletDenoms: [...ALL_DENOMS],
-          walletLimits: null,
-          ruleNote: ''
-        };
-      }
-
-      // === 4. 자판기 문제 생성 ===
-      function buildVendingProblem(lv) {
-        // 6개 상품을 무작위로 뽑아 진열대에 배치
-        const shuffled = [...VENDING_CATALOG].sort(() => Math.random() - 0.5).slice(0, 6);
-        const items = shuffled.map((raw, idx) => {
-          const use50 = (lv === 2) || (lv === 3 && Math.random() < 0.5);
-          const price = pickRandom(use50 ? raw.prices50 : raw.prices100);
-          return {
-            id: idx,
-            emoji: raw.emoji,
-            name: raw.name,
-            price,
-            isTarget: false,
-            bought: false
-          };
-        });
-
-        // 난이도별 목표 상품 선정
-        const indices = [0, 1, 2, 3, 4, 5].sort(() => Math.random() - 0.5);
-        const targetCount = lv === 3 ? 2 : 1;
-        const targetIds = indices.slice(0, targetCount);
-        targetIds.forEach(i => { items[i].isTarget = true; });
-
-        // 난이도별 자판기 투입 가능 화폐
-        let walletDenoms = [100, 500, 1000];
-        if (lv === 2) walletDenoms = [50, 100, 500, 1000];
-        else if (lv === 3) walletDenoms = [50, 100, 500, 1000, 5000];
-
-        return {
-          vmItems: items,
-          targetIds,
-          exactOnly: lv === 2,
-          maxInsert: lv === 3 ? 15000 : 8000,
-          walletDenoms,
-          walletLimits: null
-        };
-      }
-
-      // === 문제 생성 통합 ===
-      function generateProblem() {
-        isSolved = false;
-        trayCoins = [];
-        keypadInput = '';
-        vmBalance = 0;
-        vmDispensed = [];
-        vmReturnedCoins = [];
-        vmReturnedTotal = 0;
-        hideFeedback();
-
-        if (state.mode === 'pay') currentProblem = buildPayProblem(state.level);
-        else if (state.mode === 'count') currentProblem = buildCountProblem(state.level);
-        else if (state.mode === 'change') currentProblem = buildChangeProblem(state.level);
-        else currentProblem = buildVendingProblem(state.level);
-
-        renderUI();
-      }
-
-      // === 화면 렌더링 ===
-      function renderUI() {
-        scoreVal.textContent = state.score;
-        hintBtn.classList.toggle('active', state.hintOn);
-        hintBtn.textContent = state.hintOn ? '💡 힌트 ON' : '💡 힌트 OFF';
-        soundBtn.textContent = state.soundOn ? '🔊' : '🔇';
-
-        modeGroup.querySelectorAll('.seg-btn').forEach(b => {
-          b.classList.toggle('active', b.dataset.mode === state.mode);
-        });
-        levelGroup.querySelectorAll('.seg-btn').forEach(b => {
-          b.classList.toggle('active', Number(b.dataset.level) === state.level);
-        });
-
-        const isVending = state.mode === 'vending';
-        promptCard.style.display = isVending ? 'none' : 'flex';
-        trayCard.style.display = isVending ? 'none' : 'flex';
-        vendingMachine.classList.toggle('show', isVending);
-
-        if (isVending) {
-          walletPanel.style.display = 'flex';
-          keypadPanel.style.display = 'none';
-          clearTrayBtn.textContent = '🔄 잔돈 반환';
-          renderVending();
-          renderWallet();
-          updateActionButtons();
-          return;
-        }
-
-        clearTrayBtn.textContent = '🗑️ 비우기';
-        const p = currentProblem;
-        itemEmoji.textContent = p.item.emoji;
-        itemName.textContent = p.item.name;
-
-        if (p.ruleNote) {
-          ruleBadge.textContent = p.ruleNote;
-          ruleBadge.classList.add('show');
-        } else {
-          ruleBadge.classList.remove('show');
-        }
-
-        if (state.mode === 'pay') {
-          priceTag.style.display = 'inline-flex';
-          priceTag.textContent = `${fmt(p.price)}원`;
-          promptMsg.style.display = 'block';
-          promptMsg.textContent = '물건값만큼 돈을 내주세요!';
-          paidBox.classList.remove('show');
-
-          trayTitle.textContent = '💰 계산대 쟁반 (누르면 빠집니다)';
-          walletPanel.style.display = 'flex';
-          keypadPanel.style.display = 'none';
-          renderWallet();
-        } else if (state.mode === 'change') {
-          priceTag.style.display = 'inline-flex';
-          priceTag.textContent = `${fmt(p.price)}원`;
-          promptMsg.style.display = 'none';
-          paidBox.classList.add('show');
-
-          paidAmountHint.textContent = state.hintOn ? `(${fmt(p.paid)}원)` : '';
-          paidVisual.innerHTML = '';
-          p.paidCoins.forEach(val => {
-            const span = document.createElement('span');
-            span.className = 'money-wrap';
-            span.style.cursor = 'default';
-            span.innerHTML = createMoneyVisual(val);
-            paidVisual.appendChild(span);
-          });
-
-          trayTitle.textContent = '🤲 거스름돈 쟁반 (누르면 빠집니다)';
-          walletPanel.style.display = 'flex';
-          keypadPanel.style.display = 'none';
-          renderWallet();
-        } else {
-          priceTag.style.display = 'none';
-          promptMsg.style.display = 'block';
-          promptMsg.textContent = '쟁반 위에 돈이 모두 얼마일까요?';
-          paidBox.classList.remove('show');
-
-          trayTitle.textContent = '🪙 종류별로 정리된 돈을 세어보세요!';
-          walletPanel.style.display = 'none';
-          keypadPanel.style.display = 'flex';
-          renderKeypadDisplay();
-        }
-
-        renderTray();
-        updateActionButtons();
-      }
-
-      // === 자판기 화면 렌더링 ===
-      function renderVending() {
-        const p = currentProblem;
-        const targets = p.vmItems.filter(it => it.isTarget);
-        const remaining = targets.filter(it => !it.bought);
-
-        // 상단 미션 텍스트
-        if (isSolved) {
-          vmMissionText.textContent = '🎉 뽑기 완료! 맛있게 드세요!';
-        } else if (targets.length === 1) {
-          vmMissionText.textContent = `🎯 '${targets[0].name}' 뽑기!`;
-        } else {
-          const names = targets.map(t => t.bought ? `${t.name}(완료)` : t.name).join(' + ');
-          vmMissionText.textContent = `🎯 ${names}`;
-        }
-
-        vmExactTag.classList.toggle('show', p.exactOnly);
-
-        // LED 투입 금액 표시
-        const isOverInExact = p.exactOnly && remaining.length > 0 && vmBalance > remaining[0].price;
-        vmLedVal.classList.toggle('over', isOverInExact);
-        if (state.hintOn || isSolved) {
-          vmLedVal.textContent = `${fmt(vmBalance)}원`;
-        } else {
-          vmLedVal.textContent = vmBalance > 0 ? '???원' : '0원';
-        }
-
-        // 진열대 6칸 렌더링
-        vmShowcase.innerHTML = '';
-        p.vmItems.forEach(item => {
-          const slot = document.createElement('div');
-          slot.className = `vm-slot${item.isTarget ? ' is-target' : ''}${item.bought ? ' is-bought' : ''}`;
-
-          let btnCls = 'vm-push-btn';
-          let btnText = `${fmt(item.price)}원`;
-          if (item.bought) {
-            btnCls += ' bought';
-            btnText = '뽑음 ✓';
-          } else if (p.exactOnly) {
-            if (vmBalance === item.price) {
-              btnCls += ' ready';
-            } else if (vmBalance > item.price && item.isTarget) {
-              btnCls += ' over';
-            }
-          } else if (vmBalance >= item.price) {
-            btnCls += ' ready';
-          }
-
-          const markHTML = item.isTarget
-            ? `<span class="vm-target-mark">${item.bought ? '완료' : '목표'}</span>`
-            : '';
-
-          slot.innerHTML = `
-            ${markHTML}
-            <div class="vm-item-visual">
-              <div class="vm-item-emoji">${item.emoji}</div>
-              <div class="vm-item-name">${item.name}</div>
+          card.innerHTML = `
+            <div class="part-head">
+              <div class="part-title-wrap">
+                <span class="part-emoji">${P_ICONS[p.id]}</span>
+                <div>
+                  <div class="part-title">${P_TITLES[p.id]}</div>
+                  <div class="part-sub">소 단위 ${doneUnits} / ${p.units.length} 완료</div>
+                </div>
+              </div>
+              <div class="part-status" style="color:${P_COLORS[p.id]}">${solved} / ${p.total}</div>
             </div>
-            <button type="button" class="${btnCls}" data-vm-id="${item.id}">
-              <span class="led-dot"></span>
-              <span>${btnText}</span>
-            </button>
+            <div class="bar-track">
+              <div class="bar-fill" style="width:${pct}%; background:${P_COLORS[p.id]}"></div>
+            </div>
+            ${closed ? '<div class="closed-stamp">마감</div>' : ''}
           `;
 
-          const pushBtn = slot.querySelector('.vm-push-btn');
-          pushBtn.addEventListener('click', () => handleVendingPress(item.id));
-          vmShowcase.appendChild(slot);
+          if (!closed) {
+            card.addEventListener('click', () => {
+              getAudio();
+              sfxTap();
+              openPart(p.id);
+            });
+          }
+          partGrid.appendChild(card);
+        });
+      }
+
+      // ===== 2. 소 단위 선택 화면 =====
+      function openPart(partId) {
+        stopAnimation();
+        stopConfetti();
+        celebrateModal.classList.remove('open');
+        activePartId = partId;
+        activeUnitIdx = null;
+        renderUnitList();
+        showScreen('unit');
+      }
+
+      function renderUnitList() {
+        const p = parts[activePartId];
+        unitPartBadge.textContent = `${P_ICONS[p.id]} ${P_TITLES[p.id]}`;
+        unitPartBadge.style.background = P_COLORS[p.id];
+        unitTotalPill.textContent = `${partSolved(p)} / ${p.total}`;
+
+        unitGrid.innerHTML = '';
+        p.units.forEach((unit, idx) => {
+          const pct = Math.round((unit.solved / unit.total) * 100);
+          const uColor = blockColor(unit.u);
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.className = 'unit-card' + (unit.closed ? ' closed' : '');
+          card.style.borderColor = unit.closed ? '#CFD8DC' : uColor;
+          card.disabled = unit.closed;
+
+          card.innerHTML = `
+            <div class="unit-num-badge" style="background:${uColor}">${unit.u}</div>
+            <div class="unit-label">${unit.u} 모음</div>
+            <div class="unit-count">${unit.solved} / ${unit.total}</div>
+            <div class="bar-track" style="height:6px;margin-top:2px;">
+              <div class="bar-fill" style="width:${pct}%; background:${uColor}"></div>
+            </div>
+            ${unit.closed ? '<div class="unit-done-tag"><span>완료</span></div>' : ''}
+          `;
+
+          if (!unit.closed) {
+            card.addEventListener('click', () => {
+              getAudio();
+              sfxTap();
+              enterUnit(idx);
+            });
+          }
+          unitGrid.appendChild(card);
+        });
+      }
+
+      function enterUnit(unitIdx) {
+        activeUnitIdx = unitIdx;
+        const unit = parts[activePartId].units[unitIdx];
+        if (!unit.seenAnim && unit.solved === 0) {
+          startUnitAnimation();
+        } else {
+          startQuiz();
+        }
+      }
+
+      // ===== 3. 세로 5칸 블록 시각 애니메이션 엔진 =====
+      let animRunId = 0;
+
+      // 2열 × 5행(세로 한 줄 5개, 아래→위 채움) 10칸 프레임 생성
+      function createTenFrameEl() {
+        const frame = document.createElement('div');
+        frame.className = 'ten-frame';
+        const slots = [];
+        for (let i = 0; i < 10; i++) {
+          const s = document.createElement('div');
+          s.className = 'slot';
+          s.style.gridColumn = String(Math.floor(i / 5) + 1);
+          s.style.gridRow = String(5 - (i % 5));
+          frame.appendChild(s);
+          slots.push(s);
+        }
+        return { frame, slots };
+      }
+
+      function createBox(doubleFrame = false) {
+        const wrap = document.createElement('div');
+        wrap.className = 'frame-wrap';
+        const f1 = createTenFrameEl();
+        let f2 = null;
+        if (doubleFrame) {
+          const pair = document.createElement('div');
+          pair.className = 'frames-pair';
+          f2 = createTenFrameEl();
+          pair.appendChild(f1.frame);
+          pair.appendChild(f2.frame);
+          wrap.appendChild(pair);
+        } else {
+          wrap.appendChild(f1.frame);
+        }
+        const numEl = document.createElement('div');
+        numEl.className = 'frame-num';
+        numEl.textContent = '0';
+        wrap.appendChild(numEl);
+        return {
+          wrap,
+          f1: f1.frame,
+          f2: f2 ? f2.frame : null,
+          slots: f2 ? [...f1.slots, ...f2.slots] : f1.slots,
+          slots1: f1.slots,
+          slots2: f2 ? f2.slots : [],
+          numEl
+        };
+      }
+
+      function createOp(txt, cls = '') {
+        const el = document.createElement('div');
+        el.className = 'arena-op' + (cls ? ' ' + cls : '');
+        el.textContent = txt;
+        return el;
+      }
+
+      function fillBox(box, count, opts = {}) {
+        const ghost = !!opts.ghost;
+        const pop = !!opts.pop;
+        const label = opts.label !== undefined ? opts.label : String(count);
+
+        box.f1.classList.toggle('is-ghost', ghost);
+        box.f1.classList.toggle('is-ten', !ghost && count >= 10);
+        if (box.f2) {
+          box.f2.classList.toggle('is-ghost', ghost);
+          box.f2.classList.toggle('hidden', count <= 10 && !opts.keepSecond);
+        }
+
+        const c1Count = Math.min(count, 10);
+        const c2Count = Math.max(0, count - 10);
+        const col1 = count >= 10 ? blockColor(10) : blockColor(count || 1);
+        const col2 = blockColor(c2Count || 1);
+
+        box.slots1.forEach((slot, idx) => {
+          slot.innerHTML = '';
+          if (idx < c1Count) {
+            const b = document.createElement('div');
+            b.className = 'block' + (ghost ? ' ghost' : '') + (pop ? ' pop' : '');
+            b.style.backgroundColor = col1;
+            slot.appendChild(b);
+          }
         });
 
-        // 상품 출구
-        vmPickupBody.innerHTML = '';
-        if (vmDispensed.length === 0) {
-          vmPickupBody.innerHTML = `<span class="vm-bay-empty">여기로 나와요</span>`;
-        } else {
-          vmDispensed.forEach(it => {
-            const chip = document.createElement('div');
-            chip.className = 'vm-dropped-item';
-            chip.innerHTML = `<span class="em">${it.emoji}</span><span>${it.name}</span>`;
-            vmPickupBody.appendChild(chip);
+        box.slots2.forEach((slot, idx) => {
+          slot.innerHTML = '';
+          if (idx < c2Count) {
+            const b = document.createElement('div');
+            b.className = 'block' + (ghost ? ' ghost' : '') + (pop ? ' pop' : '');
+            b.style.backgroundColor = col2;
+            slot.appendChild(b);
+          }
+        });
+
+        box.numEl.textContent = label;
+        box.numEl.classList.toggle('is-ghost', ghost);
+        box.numEl.style.borderColor = count > 0 ? col1 : '#D7CCC8';
+        if (opts.pulse) {
+          box.numEl.classList.remove('pulse');
+          void box.numEl.offsetWidth;
+          box.numEl.classList.add('pulse');
+        }
+      }
+
+      function recolorBox(box, count, opts = {}) {
+        const ghost = !!opts.ghost;
+        const col = count >= 10 ? blockColor(10) : blockColor(count || 1);
+        box.f1.classList.toggle('is-ghost', ghost);
+        box.f1.classList.toggle('is-ten', !ghost && count === 10);
+        box.slots1.forEach((slot, idx) => {
+          const b = slot.firstElementChild;
+          if (b && idx < count) {
+            b.classList.toggle('ghost', ghost);
+            b.style.backgroundColor = col;
+          }
+        });
+        if (opts.label !== undefined) box.numEl.textContent = opts.label;
+        else box.numEl.textContent = String(count);
+        box.numEl.classList.toggle('is-ghost', ghost);
+        box.numEl.style.borderColor = count > 0 ? col : '#D7CCC8';
+        if (opts.pulse) {
+          box.numEl.classList.remove('pulse');
+          void box.numEl.offsetWidth;
+          box.numEl.classList.add('pulse');
+        }
+      }
+
+      function clearFlyingBlocks() {
+        document.querySelectorAll('.flying-block').forEach((el) => el.remove());
+      }
+
+      function stopAnimation() {
+        animRunId += 1;
+        animPaused = false;
+        animPauseBtn.textContent = '⏸ 멈춤';
+        stopBgm();
+        clearFlyingBlocks();
+      }
+
+      async function waitAnim(ms, runId) {
+        let elapsed = 0;
+        const tick = 35;
+        while (elapsed < ms) {
+          if (runId !== animRunId) return false;
+          await new Promise((r) => setTimeout(r, tick));
+          if (runId !== animRunId) return false;
+          if (!animPaused) elapsed += tick;
+        }
+        return runId === animRunId;
+      }
+
+      // 임의의 소스 슬롯 배열 -> 목적지 슬롯 배열로 블록을 포물선 비행
+      // leaveGhost: 출발 자리에 반투명 잔상 유지, slow: 속도 배율(2 = 2배 느리게)
+      async function flySlotPairs(srcSlots, dstSlots, landColorCss, runId, opts = {}) {
+        const count = Math.min(srcSlots.length, dstSlots.length);
+        if (count === 0) return true;
+
+        const leaveGhost = !!opts.leaveGhost;
+        const slow = opts.slow || 1;
+        const stagger = (count >= 5 ? 55 : 85) * slow;
+        const dur = (count >= 5 ? 420 : 460) * slow;
+        const flyers = [];
+
+        for (let i = 0; i < count; i++) {
+          if (runId !== animRunId) return false;
+          const srcSlot = srcSlots[i];
+          const dstSlot = dstSlots[i];
+          const srcBlock = srcSlot.firstElementChild;
+          if (!srcBlock) continue;
+
+          const r1 = srcBlock.getBoundingClientRect();
+          const r2 = dstSlot.getBoundingClientRect();
+          const dx = r2.left - r1.left;
+          const dy = r2.top - r1.top;
+          const flyCol = srcBlock.style.backgroundColor || landColorCss;
+
+          if (leaveGhost) {
+            srcBlock.classList.add('ghost');
+          } else {
+            srcBlock.style.opacity = '0';
+          }
+
+          const fb = document.createElement('div');
+          fb.className = 'flying-block';
+          fb.style.left = r1.left + 'px';
+          fb.style.top = r1.top + 'px';
+          fb.style.width = r1.width + 'px';
+          fb.style.height = r1.height + 'px';
+          fb.style.backgroundColor = flyCol;
+          document.body.appendChild(fb);
+
+          sfxMove();
+          fb.animate([
+            { transform: 'translate(0px, 0px) scale(1)' },
+            { transform: `translate(${dx * 0.5}px, ${dy * 0.5 - 22}px) scale(1.14)` },
+            { transform: `translate(${dx}px, ${dy}px) scale(1)` }
+          ], {
+            duration: dur,
+            easing: 'cubic-bezier(0.22, 0.85, 0.35, 1)',
+            fill: 'forwards'
           });
+
+          flyers.push({ fb, srcSlot, dstSlot });
+          if (i < count - 1) {
+            if (!(await waitAnim(stagger, runId))) return false;
+          }
         }
 
-        // 거스름돈 반환구
-        vmChangeBody.innerHTML = '';
-        if (vmReturnedCoins.length === 0) {
-          vmChangeSum.textContent = '';
-          vmChangeBody.innerHTML = `<span class="vm-bay-empty">${isSolved ? '딱 맞게 냈어요!' : '잔돈 없음'}</span>`;
+        if (!(await waitAnim(dur + 40, runId))) return false;
+        flyers.forEach(({ fb, srcSlot, dstSlot }) => {
+          if (!leaveGhost) srcSlot.innerHTML = '';
+          const landed = document.createElement('div');
+          landed.className = 'block';
+          landed.style.backgroundColor = landColorCss;
+          dstSlot.innerHTML = '';
+          dstSlot.appendChild(landed);
+          fb.remove();
+        });
+        return runId === animRunId;
+      }
+
+      // ===== 각 파트별 1스텝 시각 애니메이션 (수식·블록 위치 자유 배치) =====
+      async function runOneStep(item, runId) {
+        blockArena.innerHTML = '';
+
+        if (item.mode === 0) {
+          // ── 파트 1: 한 자릿수 덧셈 (x + y = ? 또는 ? = x + y) ──
+          blockArena.classList.remove('multi');
+          const swapAdd = coin();
+          const swapSide = coin();
+          const x = swapAdd ? item.b : item.a;
+          const y = swapAdd ? item.a : item.b;
+          const sum = x + y;
+
+          const boxL = createBox(false);
+          const boxR = createBox(false);
+          blockArena.append(boxL.wrap, createOp('+'), boxR.wrap);
+
+          animEq.innerHTML = swapSide
+            ? `<span class="hl-ans">?</span> = ${x} + ${y}`
+            : `${x} + ${y} = <span class="hl-ans">?</span>`;
+          animHint.textContent = sum > 10
+            ? '10을 만들어 볼까요?'
+            : '두 블록을 하나로 모아 볼까요?';
+
+          fillBox(boxL, x, { pop: true });
+          fillBox(boxR, y, { pop: true });
+          if (!(await waitAnim(780, runId))) return false;
+
+          let newL = x;
+          let newR = y;
+          if (x >= y) {
+            const moveCnt = sum > 10 ? (10 - x) : y;
+            const src = [];
+            const dst = [];
+            for (let i = 0; i < moveCnt; i++) {
+              src.push(boxR.slots1[y - 1 - i]);
+              dst.push(boxL.slots1[x + i]);
+            }
+            if (moveCnt > 0) {
+              animHint.textContent = `${moveCnt}개가 왼쪽으로 쏙!`;
+              if (!(await flySlotPairs(src, dst, blockColor(y), runId))) return false;
+            }
+            newL = x + moveCnt;
+            newR = y - moveCnt;
+          } else {
+            const moveCnt = sum > 10 ? (10 - y) : x;
+            const src = [];
+            const dst = [];
+            for (let i = 0; i < moveCnt; i++) {
+              src.push(boxL.slots1[x - 1 - i]);
+              dst.push(boxR.slots1[y + i]);
+            }
+            if (moveCnt > 0) {
+              animHint.textContent = `${moveCnt}개가 오른쪽으로 쏙!`;
+              if (!(await flySlotPairs(src, dst, blockColor(x), runId))) return false;
+            }
+            newL = x - moveCnt;
+            newR = y + moveCnt;
+          }
+
+          recolorBox(boxL, newL, { pulse: newL >= newR });
+          recolorBox(boxR, newR, { pulse: newR > newL });
+          sfxTen();
+
+          if (sum > 10) {
+            const rem = sum - 10;
+            const lTxt = newL === 10 ? '<span class="hl-ten">10</span>' : String(newL);
+            const rTxt = newR === 10 ? '<span class="hl-ten">10</span>' : String(newR);
+            animEq.innerHTML = swapSide
+              ? `<span class="hl-ans">${sum}</span> = ${lTxt} + ${rTxt} = ${x} + ${y}`
+              : `${x} + ${y} = ${lTxt} + ${rTxt} = <span class="hl-ans">${sum}</span>`;
+            animHint.textContent = `10과 ${rem}${josa(rem, '이', '가')} 만나서 ${sum}${josa(sum, '이', '가')} 되었어요!`;
+          } else {
+            animEq.innerHTML = swapSide
+              ? `<span class="hl-ans">${sum}</span> = ${x} + ${y}`
+              : `${x} + ${y} = <span class="hl-ans">${sum}</span>`;
+            animHint.textContent = `모두 합쳐서 ${sum}${josa(sum, '이에요', '예요')}!`;
+          }
+          return await waitAnim(1250, runId);
+
+        } else if (item.mode === 1) {
+          // ── 파트 2: 빈칸 채우기 (a+?=c, ?+a=c, c=a+?, c=?+a) ──
+          blockArena.classList.add('multi');
+          const { a, b, c } = item;
+          const swapAdd = coin();
+          const swapSide = coin();
+
+          const exprSide = document.createElement('div');
+          exprSide.className = 'arena-side';
+          const boxA = createBox(false);
+          const boxQ = createBox(false);
+          if (swapAdd) exprSide.append(boxQ.wrap, createOp('+'), boxA.wrap);
+          else exprSide.append(boxA.wrap, createOp('+'), boxQ.wrap);
+
+          const boxC = createBox(c > 10);
+          if (swapSide) blockArena.append(boxC.wrap, createOp('=', 'eq-op-mid'), exprSide);
+          else blockArena.append(exprSide, createOp('=', 'eq-op-mid'), boxC.wrap);
+
+          const makeEq = (qTxt) => {
+            const expr = swapAdd ? `${qTxt} + ${a}` : `${a} + ${qTxt}`;
+            return swapSide ? `${c} = ${expr}` : `${expr} = ${c}`;
+          };
+
+          animEq.innerHTML = makeEq('<span class="hl-ans">?</span>');
+          animHint.textContent = `${c}에서 먼저 ${a}개를 채워 볼까요?`;
+
+          fillBox(boxA, a, { ghost: true, pop: true });
+          fillBox(boxQ, b, { ghost: true, label: '?', pop: true });
+          fillBox(boxC, c, { pop: true });
+          if (!(await waitAnim(880, runId))) return false;
+
+          // 1단계: c에서 a개를 a 자리로 이동 (출발 자리는 더 투명한 잔상 유지)
+          const src1 = [];
+          const dst1 = [];
+          for (let i = 0; i < a; i++) {
+            src1.push(boxC.slots[c - 1 - i]);
+            dst1.push(boxA.slots1[i]);
+          }
+          animHint.textContent = `${c}에서 ${a}개를 채워 넣어요!`;
+          if (!(await flySlotPairs(src1, dst1, blockColor(a), runId, { leaveGhost: true }))) return false;
+
+          recolorBox(boxA, a, { ghost: false, pulse: true });
+          boxC.f1.classList.remove('is-ten');
+          sfxStepDone();
+
+          // 0.5초 대기 후 ? 자리로 2배 느리게 이동
+          animHint.textContent = `남은 ${b}개를 천천히 ? 자리로 옮겨요!`;
+          if (!(await waitAnim(500, runId))) return false;
+
+          const src2 = [];
+          const dst2 = [];
+          for (let i = 0; i < b; i++) {
+            src2.push(boxC.slots[b - 1 - i]);
+            dst2.push(boxQ.slots1[i]);
+          }
+          if (!(await flySlotPairs(src2, dst2, blockColor(b), runId, { leaveGhost: true, slow: 2 }))) return false;
+
+          recolorBox(boxQ, b, { ghost: false, label: String(b), pulse: true });
+          boxC.f1.classList.add('is-ghost');
+          if (boxC.f2) boxC.f2.classList.add('is-ghost');
+          boxC.numEl.classList.add('is-ghost');
+          sfxTen();
+
+          animEq.innerHTML = makeEq(`<span class="hl-ans">${b}</span>`);
+          animHint.textContent = `남은 ${b}개가 ? 자리에 쏙! 정답은 ${b}${josa(b, '이에요', '예요')}!`;
+          return await waitAnim(1300, runId);
+
         } else {
-          vmChangeSum.textContent = (state.hintOn || isSolved) ? `${fmt(vmReturnedTotal)}원` : `${vmReturnedCoins.length}개`;
-          vmReturnedCoins.forEach(val => {
-            const wrap = document.createElement('span');
-            wrap.className = 'money-wrap pop';
-            wrap.style.cursor = 'default';
-            wrap.innerHTML = createMoneyVisual(val);
-            vmChangeBody.appendChild(wrap);
-          });
-          requestAnimationFrame(fitVmChangeScale);
+          // ── 파트 3: 등호 완성하기 (x+y=c+?, x+y=?+c, c+?=x+y, ?+c=x+y) ──
+          blockArena.classList.add('multi');
+          const { a, b, c, d } = item;
+          const sum = a + b;
+          const swapPair = coin();
+          const swapBlank = coin();
+          const swapSide = coin();
+          const x = swapPair ? b : a;
+          const y = swapPair ? a : b;
+
+          const fullGroup = document.createElement('div');
+          fullGroup.className = 'frame-wrap';
+          const fullRow = document.createElement('div');
+          fullRow.className = 'arena-side';
+          const boxF1 = createBox(false);
+          const fullPlus = createOp('+');
+          const boxF2 = createBox(false);
+          fullRow.append(boxF1.wrap, fullPlus, boxF2.wrap);
+          const fullMergedNum = document.createElement('div');
+          fullMergedNum.className = 'frame-num hidden';
+          fullGroup.append(fullRow, fullMergedNum);
+
+          const blankSide = document.createElement('div');
+          blankSide.className = 'arena-side';
+          const boxC = createBox(false);
+          const boxQ = createBox(false);
+          if (swapBlank) blankSide.append(boxQ.wrap, createOp('+'), boxC.wrap);
+          else blankSide.append(boxC.wrap, createOp('+'), boxQ.wrap);
+
+          if (swapSide) blockArena.append(blankSide, createOp('=', 'eq-op-mid'), fullGroup);
+          else blockArena.append(fullGroup, createOp('=', 'eq-op-mid'), blankSide);
+
+          const makeEq = (fullTxt, qTxt) => {
+            const bStr = swapBlank ? `${qTxt} + ${c}` : `${c} + ${qTxt}`;
+            return swapSide ? `${bStr} = ${fullTxt}` : `${fullTxt} = ${bStr}`;
+          };
+
+          animEq.innerHTML = makeEq(`${x} + ${y}`, '<span class="hl-ans">?</span>');
+          animHint.textContent = `먼저 ${x} + ${y}${josa(y, '을', '를')} 계산해 볼까요?`;
+
+          fillBox(boxF1, x, { pop: true });
+          fillBox(boxF2, y, { pop: true });
+          fillBox(boxC, c, { ghost: true, pop: true });
+          fillBox(boxQ, d, { ghost: true, label: '?', pop: true });
+          if (!(await waitAnim(880, runId))) return false;
+
+          // 1단계: x + y 합 연산 완료
+          let mainBox, remBox, mainCnt, remCnt;
+          if (x >= y) {
+            const moveCnt = sum > 10 ? (10 - x) : y;
+            const srcAdd = [];
+            const dstAdd = [];
+            for (let i = 0; i < moveCnt; i++) {
+              srcAdd.push(boxF2.slots1[y - 1 - i]);
+              dstAdd.push(boxF1.slots1[x + i]);
+            }
+            if (moveCnt > 0) {
+              if (!(await flySlotPairs(srcAdd, dstAdd, blockColor(y), runId))) return false;
+            }
+            mainBox = boxF1;
+            remBox = boxF2;
+            mainCnt = x + moveCnt;
+            remCnt = y - moveCnt;
+          } else {
+            const moveCnt = sum > 10 ? (10 - y) : x;
+            const srcAdd = [];
+            const dstAdd = [];
+            for (let i = 0; i < moveCnt; i++) {
+              srcAdd.push(boxF1.slots1[x - 1 - i]);
+              dstAdd.push(boxF2.slots1[y + i]);
+            }
+            if (moveCnt > 0) {
+              if (!(await flySlotPairs(srcAdd, dstAdd, blockColor(x), runId))) return false;
+            }
+            mainBox = boxF2;
+            remBox = boxF1;
+            mainCnt = y + moveCnt;
+            remCnt = x - moveCnt;
+          }
+
+          recolorBox(mainBox, mainCnt, { pulse: true });
+          recolorBox(remBox, remCnt);
+
+          fullPlus.classList.add('hidden');
+          if (sum <= 10) {
+            remBox.wrap.classList.add('hidden');
+          } else {
+            fullRow.classList.add('tight');
+            boxF1.numEl.classList.add('hidden');
+            boxF2.numEl.classList.add('hidden');
+            fullMergedNum.textContent = String(sum);
+            fullMergedNum.style.borderColor = blockColor(10);
+            fullMergedNum.classList.remove('hidden');
+            fullMergedNum.classList.add('pulse');
+          }
+          sfxStepDone();
+
+          animEq.innerHTML = makeEq(String(sum), '<span class="hl-ans">?</span>');
+          animHint.textContent = `${x} + ${y} = ${sum}! 이제 ${c}개를 먼저 채워 볼까요?`;
+          if (!(await waitAnim(780, runId))) return false;
+
+          // 2단계: sum에서 c개를 c 자리로 이동 (출발 자리는 더 투명한 잔상으로 sum 유지)
+          const fullAll = sum <= 10
+            ? mainBox.slots1.slice(0, sum)
+            : [...mainBox.slots1, ...remBox.slots1.slice(0, remCnt)];
+          const srcGive1 = [];
+          const dstGive1 = [];
+          for (let i = 0; i < c; i++) {
+            srcGive1.push(fullAll[sum - 1 - i]);
+            dstGive1.push(boxC.slots1[i]);
+          }
+          animHint.textContent = `${sum}에서 ${c}개를 채워 넣어요!`;
+          if (!(await flySlotPairs(srcGive1, dstGive1, blockColor(c), runId, { leaveGhost: true }))) return false;
+
+          recolorBox(boxC, c, { ghost: false, pulse: true });
+          mainBox.f1.classList.remove('is-ten');
+          sfxStepDone();
+
+          // 0.5초 대기 후 ? 자리로 2배 느리게 이동
+          animHint.textContent = `남은 ${d}개를 천천히 ? 자리로 옮겨요!`;
+          if (!(await waitAnim(500, runId))) return false;
+
+          const srcGive2 = [];
+          const dstGive2 = [];
+          for (let i = 0; i < d; i++) {
+            srcGive2.push(fullAll[d - 1 - i]);
+            dstGive2.push(boxQ.slots1[i]);
+          }
+          if (!(await flySlotPairs(srcGive2, dstGive2, blockColor(d), runId, { leaveGhost: true, slow: 2 }))) return false;
+
+          recolorBox(boxQ, d, { ghost: false, label: String(d), pulse: true });
+          mainBox.f1.classList.add('is-ghost');
+          if (sum <= 10) {
+            mainBox.numEl.classList.add('is-ghost');
+          } else {
+            remBox.f1.classList.add('is-ghost');
+            fullMergedNum.classList.add('is-ghost');
+          }
+          sfxTen();
+
+          animEq.innerHTML = makeEq(String(sum), `<span class="hl-ans">${d}</span>`);
+          animHint.textContent = `남은 ${d}개가 ? 자리에 쏙! 정답은 ${d}${josa(d, '이에요', '예요')}!`;
+          return await waitAnim(1320, runId);
         }
       }
 
-      function fitVmChangeScale() {
-        if (!vmChangeBody || state.mode !== 'vending' || vmReturnedCoins.length === 0) return;
-        const isLandscapeCompact = window.matchMedia('(orientation: landscape) and (max-height: 620px)').matches;
-        let currentMM = isLandscapeCompact ? 0.56 : 0.72;
-        const minMM = 0.28;
-        vmChangeBody.style.setProperty('--vm-mm', `${currentMM.toFixed(3)}px`);
-        for (let step = 0; step < 16; step++) {
-          if (vmChangeBody.scrollHeight <= vmChangeBody.clientHeight + 1 &&
-              vmChangeBody.scrollWidth <= vmChangeBody.clientWidth + 1) break;
-          currentMM = Math.max(minMM, currentMM - 0.03);
-          vmChangeBody.style.setProperty('--vm-mm', `${currentMM.toFixed(3)}px`);
-          if (currentMM <= minMM) break;
+      async function startUnitAnimation() {
+        stopAnimation();
+        const p = parts[activePartId];
+        const unit = p.units[activeUnitIdx];
+        const runId = animRunId;
+
+        animBadge.textContent = `${P_ICONS[p.id]} ${unit.u} 모음 원리`;
+        animBadge.style.background = P_COLORS[p.id];
+        document.documentElement.style.setProperty('--accent', P_COLORS[p.id]);
+        showScreen('anim');
+        startBgm();
+
+        for (let i = 0; i < unit.animItems.length; i++) {
+          if (runId !== animRunId) return;
+          animStepPill.textContent = `${i + 1} / ${unit.animItems.length}`;
+          const ok = await runOneStep(unit.animItems[i], runId);
+          if (!ok) return;
+        }
+
+        if (runId !== animRunId) return;
+        unit.seenAnim = true;
+        animHint.textContent = '준비 완료! 이제 문제를 풀어 볼까요?';
+        if (await waitAnim(900, runId)) {
+          startQuiz();
         }
       }
 
-      // 지갑 자동 스케일 맞춤 (가로/세로 모두 잘림 0% 보장)
-      function fitWalletScale() {
-        if (!walletArea || walletPanel.style.display === 'none' || walletArea.children.length === 0) return;
-        const isLandscapeCompact = window.matchMedia('(orientation: landscape) and (max-height: 620px)').matches;
-        const maxMM = isLandscapeCompact
-          ? Math.min(0.84, Math.max(0.56, walletArea.clientWidth * 0.0022))
-          : Math.min(1.02, Math.max(0.70, window.innerWidth * 0.0021));
-        const minMM = 0.34;
-        let currentMM = maxMM;
-
-        walletArea.style.setProperty('--wallet-mm', `${currentMM.toFixed(3)}px`);
-
-        for (let step = 0; step < 22; step++) {
-          const overflowY = walletArea.scrollHeight > walletArea.clientHeight + 1;
-          const overflowX = walletArea.scrollWidth > walletArea.clientWidth + 1;
-          if (!overflowY && !overflowX) break;
-          currentMM = Math.max(minMM, currentMM - 0.035);
-          walletArea.style.setProperty('--wallet-mm', `${currentMM.toFixed(3)}px`);
-          if (currentMM <= minMM) break;
-        }
-      }
-
-      // 지갑 렌더링
-      function renderWallet() {
-        walletArea.innerHTML = '';
-        const denoms = currentProblem.walletDenoms || ALL_DENOMS;
-        const limits = currentProblem.walletLimits;
-
-        const usedMap = {};
-        if (state.mode !== 'vending') {
-          trayCoins.forEach(v => usedMap[v] = (usedMap[v] || 0) + 1);
-        }
-
-        const bills = denoms.filter(v => v >= 1000);
-        const coins = denoms.filter(v => v < 1000);
-
-        const makeSlot = (val) => {
-          const isCoin = val < 1000;
+      // ===== 4. 게임 풀이 화면 =====
+      function renderKeypad() {
+        keypadEl.innerHTML = '';
+        KEYS.forEach((label) => {
           const btn = document.createElement('button');
           btn.type = 'button';
-          btn.className = `wallet-slot ${isCoin ? 'coin-slot' : 'bill-slot'}`;
-
-          const used = usedMap[val] || 0;
-          let remaining = Infinity;
-          if (limits && typeof limits[val] === 'number') {
-            remaining = Math.max(0, limits[val] - used);
-            if (remaining <= 0) btn.disabled = true;
-          }
-
-          const badgeHTML = (limits && typeof limits[val] === 'number')
-            ? `<span class="limit-badge">${remaining}</span>`
-            : '';
-          const labelHTML = isCoin ? `<span class="slot-label">${fmt(val)}원</span>` : '';
-          btn.innerHTML = `${createMoneyVisual(val)}${labelHTML}${badgeHTML}`;
-          btn.addEventListener('click', () => {
-            if (state.mode === 'vending') insertMoneyToVending(val);
-            else addCoinToTray(val);
-          });
-          return btn;
-        };
-
-        if (bills.length > 0) {
-          const billRow = document.createElement('div');
-          billRow.className = 'wallet-row';
-          bills.forEach(v => billRow.appendChild(makeSlot(v)));
-          walletArea.appendChild(billRow);
-        }
-
-        if (coins.length > 0) {
-          const coinRow = document.createElement('div');
-          coinRow.className = 'wallet-row';
-          coins.forEach(v => coinRow.appendChild(makeSlot(v)));
-          walletArea.appendChild(coinRow);
-        }
-
-        requestAnimationFrame(fitWalletScale);
+          btn.className = 'key';
+          if (label === '지우기') btn.classList.add('del');
+          if (label === '확인') btn.classList.add('submit');
+          btn.textContent = label;
+          btn.addEventListener('click', () => handleKey(label));
+          keypadEl.appendChild(btn);
+        });
       }
 
-      // 쟁반 자동 스케일 맞춤
-      function fitTrayScale() {
-        if (!trayItems || state.mode === 'vending' || trayItems.children.length === 0) return;
-        const isLandscapeCompact = window.matchMedia('(orientation: landscape) and (max-height: 620px)').matches;
-        const maxMM = isLandscapeCompact ? 0.84 : Math.min(1.14, Math.max(0.82, window.innerWidth * 0.0022));
-        const minMM = 0.36;
-        let currentMM = maxMM;
-
-        trayItems.style.setProperty('--tray-mm', `${currentMM.toFixed(3)}px`);
-
-        for (let step = 0; step < 20; step++) {
-          const overflowY = trayItems.scrollHeight > trayItems.clientHeight + 2;
-          const overflowX = trayItems.scrollWidth > trayItems.clientWidth + 2;
-          if (!overflowY && !overflowX) break;
-          currentMM = Math.max(minMM, currentMM - 0.04);
-          trayItems.style.setProperty('--tray-mm', `${currentMM.toFixed(3)}px`);
-          if (currentMM <= minMM) break;
+      function startQuiz() {
+        stopAnimation();
+        const p = parts[activePartId];
+        const unit = p.units[activeUnitIdx];
+        if (unit.closed) {
+          openPart(activePartId);
+          return;
         }
+        unit.seenAnim = true;
+        userInput = '';
+        isLocked = false;
+
+        if (!unit.current && unit.deck.length > 0) {
+          unit.current = unit.deck.pop();
+        }
+
+        gameBadge.textContent = `${P_ICONS[p.id]} ${unit.u} 모음`;
+        gameBadge.style.background = P_COLORS[p.id];
+        gameProgressFill.style.background = P_COLORS[p.id];
+        document.documentElement.style.setProperty('--accent', P_COLORS[p.id]);
+
+        showScreen('game');
+        renderGame();
       }
 
-      // 쟁반 렌더링 (화폐 종류별 구획 분리)
-      function renderTray(newestVal = null) {
-        trayItems.innerHTML = '';
-        const list = state.mode === 'count' ? currentProblem.countCoins : trayCoins;
+      function renderGame() {
+        const p = parts[activePartId];
+        const unit = p.units[activeUnitIdx];
+        const q = unit.current;
+        counterPill.textContent = `${unit.solved} / ${unit.total}`;
+        gameProgressFill.style.width = `${(unit.solved / unit.total) * 100}%`;
 
-        if (list.length === 0) {
-          const msg = state.mode === 'change'
-            ? '거슬러 줄 돈을 지갑에서 눌러 올려주세요!'
-            : '쟁반이 비어 있어요.<br/>지갑에서 동전과 지폐를 눌러 올려보세요!';
-          trayItems.innerHTML = `<div class="tray-empty">${msg}</div>`;
+        equationEl.classList.toggle('compact', p.id === 2);
+        const boxHtml = `<span id="ansBox" class="ans-box${userInput ? ' filled' : ''}">${userInput || '?'}</span>`;
+        const op = (s) => `<span class="eq-op">${s}</span>`;
+        const num = (n) => `<span>${n}</span>`;
+
+        if (p.id === 0) {
+          const sumSide = `${num(q.x)}${op('+')}${num(q.y)}`;
+          equationEl.innerHTML = q.swapSide
+            ? `${boxHtml}${op('=')}${sumSide}`
+            : `${sumSide}${op('=')}${boxHtml}`;
+        } else if (p.id === 1) {
+          const exprSide = q.swapAdd
+            ? `${boxHtml}${op('+')}${num(q.a)}`
+            : `${num(q.a)}${op('+')}${boxHtml}`;
+          equationEl.innerHTML = q.swapSide
+            ? `${num(q.c)}${op('=')}${exprSide}`
+            : `${exprSide}${op('=')}${num(q.c)}`;
         } else {
-          const groups = {};
-          list.forEach(v => groups[v] = (groups[v] || 0) + 1);
-
-          ALL_DENOMS_DESC.forEach(val => {
-            const count = groups[val];
-            if (!count) return;
-
-            const isBill = val >= 1000;
-            const zone = document.createElement('div');
-            zone.className = `tray-zone ${isBill ? 'zone-bill' : 'zone-coin'}`;
-
-            const head = document.createElement('div');
-            head.className = 'tray-zone-head';
-            const showCount = state.hintOn || isSolved;
-            head.innerHTML = `<span>${fmt(val)}원</span>${showCount ? `<span class="zone-cnt">×${count}</span>` : ''}`;
-            zone.appendChild(head);
-
-            const body = document.createElement('div');
-            body.className = 'tray-zone-items';
-
-            const interactive = state.mode !== 'count';
-            for (let i = 0; i < count; i++) {
-              const isNewest = (val === newestVal && i === count - 1);
-              const el = document.createElement(interactive ? 'button' : 'div');
-              if (interactive) el.type = 'button';
-              el.className = `money-wrap${!isBill ? ' is-coin' : ''}${isNewest ? ' pop' : ''}`;
-              if (!interactive) el.style.cursor = 'default';
-              el.innerHTML = createMoneyVisual(val);
-              if (interactive) {
-                el.addEventListener('click', () => removeCoinByValue(val));
-              }
-              body.appendChild(el);
-            }
-
-            zone.appendChild(body);
-            trayItems.appendChild(zone);
-          });
+          const fullSide = `${num(q.x)}${op('+')}${num(q.y)}`;
+          const blankSide = q.swapBlank
+            ? `${boxHtml}${op('+')}${num(q.c)}`
+            : `${num(q.c)}${op('+')}${boxHtml}`;
+          equationEl.innerHTML = q.swapSide
+            ? `${blankSide}${op('=')}${fullSide}`
+            : `${fullSide}${op('=')}${blankSide}`;
         }
 
-        if (state.mode === 'count') {
-          if (isSolved) {
-            traySum.textContent = `정답: ${fmt(currentProblem.target)}원`;
-            traySum.classList.add('highlight');
-          } else {
-            traySum.textContent = `모두 ${list.length}개`;
-            traySum.classList.remove('highlight');
-          }
-        } else {
-          const sum = trayCoins.reduce((a, b) => a + b, 0);
-          const prefix = state.mode === 'change' ? '거스름돈' : '낸 돈';
-          traySum.textContent = (state.hintOn || isSolved)
-            ? `${prefix}: ${fmt(sum)}원`
-            : `${prefix}: ???원`;
-          traySum.classList.toggle('highlight', isSolved);
-        }
-
-        requestAnimationFrame(fitTrayScale);
+        feedbackEl.className = 'feedback';
+        feedbackEl.textContent = '정답을 눌러 보세요!';
       }
 
-      function renderKeypadDisplay() {
-        const num = keypadInput === '' ? 0 : parseInt(keypadInput, 10);
-        keypadText.textContent = fmt(num);
+      function updateAnsBox() {
+        const box = document.getElementById('ansBox');
+        if (!box) return;
+        box.textContent = userInput || '?';
+        box.className = 'ans-box' + (userInput ? ' filled' : '');
       }
 
-      function updateActionButtons() {
-        if (isSolved) {
-          checkTrayBtn.textContent = '다음 문제 ▶';
-          checkTrayBtn.className = 'btn-action btn-next-main';
-          keypadSubmitBtn.textContent = '다음 ▶';
-          keypadSubmitBtn.classList.add('next');
-        } else if (state.mode === 'vending') {
-          checkTrayBtn.textContent = '👆 위 자판기 버튼을 눌러 뽑기';
-          checkTrayBtn.className = 'btn-action btn-vending-guide';
-        } else {
-          checkTrayBtn.textContent = state.mode === 'change' ? '✅ 거슬러 주기' : '✅ 계산하기';
-          checkTrayBtn.className = 'btn-action btn-submit';
-          keypadSubmitBtn.textContent = '확인';
-          keypadSubmitBtn.classList.remove('next');
-        }
-      }
+      function handleKey(label) {
+        if (isLocked || activePartId === null || activeUnitIdx === null) return;
 
-      // === 피드백 ===
-      let feedbackTimer = null;
-      function showFeedback(type, text, showNext = false) {
-        if (feedbackTimer) clearTimeout(feedbackTimer);
-        feedbackBar.className = `feedback-bar show ${type}`;
-        feedbackText.textContent = text;
-        nextBtnInline.style.display = showNext ? 'inline-block' : 'none';
-        if (!showNext) {
-          feedbackTimer = setTimeout(() => {
-            if (!isSolved) hideFeedback();
-          }, 2400);
-        }
-      }
-
-      function hideFeedback() {
-        if (feedbackTimer) clearTimeout(feedbackTimer);
-        feedbackBar.className = 'feedback-bar';
-        nextBtnInline.style.display = 'none';
-      }
-
-      // === 자판기 인터랙션 ===
-      function insertMoneyToVending(val) {
-        if (isSolved) return;
-        const p = currentProblem;
-        if (vmBalance + val > p.maxInsert) {
-          playSound('wrong');
-          showFeedback('warn', '돈이 충분히 들어갔어요! 이제 상품을 눌러볼까요?');
+        if (label === '지우기') {
+          sfxTap();
+          userInput = userInput.slice(0, -1);
+          updateAnsBox();
           return;
         }
-        vmBalance += val;
-        // 새 돈을 넣기 시작하면 이전 반환 표시 정리
-        if (vmReturnedCoins.length > 0) {
-          vmReturnedCoins = [];
-          vmReturnedTotal = 0;
-        }
-        playSound(val >= 1000 ? 'bill' : 'coin');
-        hideFeedback();
-
-        vmLed.classList.add('flash');
-        setTimeout(() => vmLed.classList.remove('flash'), 160);
-        renderVending();
-      }
-
-      function returnVendingBalance() {
-        if (isSolved) return;
-        if (vmBalance <= 0) {
-          playSound('pop');
-          showFeedback('warn', '돌려받을 돈이 없어요!');
-          return;
-        }
-        vmReturnedCoins = toGreedyCoins(vmBalance);
-        vmReturnedTotal = vmBalance;
-        vmBalance = 0;
-        playSound('changeReturn');
-        showFeedback('warn', `넣은 돈 ${state.hintOn ? fmt(vmReturnedTotal) + '원을 ' : ''}돌려받았어요!`);
-        renderVending();
-      }
-
-      function handleVendingPress(itemId) {
-        if (isSolved) return;
-        const p = currentProblem;
-        const item = p.vmItems.find(it => it.id === itemId);
-        if (!item || item.bought) return;
-
-        const remainingTargets = p.vmItems.filter(it => it.isTarget && !it.bought);
-        if (!item.isTarget) {
-          playSound('wrong');
-          const needNames = remainingTargets.map(t => `'${t.name}'`).join(', ');
-          showFeedback('warn', `이건 ${item.name}예요! 목표인 ${needNames} 버튼을 눌러주세요!`);
+        if (label === '확인') {
+          checkAnswer();
           return;
         }
 
-        if (vmBalance < item.price) {
-          playSound('wrong');
-          const diff = item.price - vmBalance;
-          const msg = state.hintOn
-            ? `돈이 부족해요! (${fmt(diff)}원 더 넣어주세요)`
-            : '돈이 부족해요! 아래 지갑에서 돈을 더 넣어주세요!';
-          showFeedback('warn', msg);
-          return;
+        sfxTap();
+        if (userInput.length < 2) {
+          userInput = userInput === '0' ? label : userInput + label;
+          updateAnsBox();
         }
-
-        if (p.exactOnly && vmBalance > item.price) {
-          playSound('wrong');
-          const diff = vmBalance - item.price;
-          const msg = state.hintOn
-            ? `거스름돈이 부족해요! (${fmt(diff)}원 초과) 반환 후 딱 맞게 넣어주세요!`
-            : '거스름돈이 부족해요! 잔돈 반환 후 딱 맞게 넣어주세요!';
-          showFeedback('err', msg);
-          return;
-        }
-
-        // 상품 배출 성공!
-        vmBalance -= item.price;
-        item.bought = true;
-        vmDispensed.push(item);
-        playSound('dispense');
-
-        const stillLeft = p.vmItems.filter(it => it.isTarget && !it.bought);
-        if (stillLeft.length > 0) {
-          showFeedback('ok', `'${item.name}' 뽑기 성공! 이제 '${stillLeft[0].name}'도 뽑아주세요!`);
-          renderVending();
-          return;
-        }
-
-        // 모든 목표 상품 뽑기 완료 → 남은 돈 거스름돈 자동 반환
-        if (vmBalance > 0) {
-          vmReturnedCoins = toGreedyCoins(vmBalance);
-          vmReturnedTotal = vmBalance;
-          vmBalance = 0;
-          setTimeout(() => playSound('changeReturn'), 220);
-        } else {
-          vmReturnedCoins = [];
-          vmReturnedTotal = 0;
-        }
-
-        handleCorrect(vmReturnedTotal > 0 ? 420 : 220);
       }
 
-      // === 일반 모드(쟁반/키패드) 인터랙션 ===
-      function addCoinToTray(val) {
-        if (isSolved) return;
+      function checkAnswer() {
+        const p = parts[activePartId];
+        const unit = p.units[activeUnitIdx];
+        const box = document.getElementById('ansBox');
 
-        const limits = currentProblem.walletLimits;
-        if (limits && typeof limits[val] === 'number') {
-          const used = trayCoins.filter(v => v === val).length;
-          if (used >= limits[val]) return;
-        }
-
-        if (trayCoins.length >= MAX_TRAY_ITEMS) {
-          playSound('wrong');
-          showFeedback('warn', '쟁반이 가득 찼어요! 더 큰 화폐를 써볼까요?');
+        if (!userInput) {
+          sfxWrong();
+          box.classList.remove('bad');
+          void box.offsetWidth;
+          box.classList.add('bad');
+          feedbackEl.className = 'feedback bad';
+          feedbackEl.textContent = '숫자를 먼저 눌러 주세요!';
           return;
         }
 
-        trayCoins.push(val);
-        trayCoins.sort((a, b) => b - a);
-        playSound(val >= 1000 ? 'bill' : 'coin');
-        hideFeedback();
-        renderTray(val);
-        renderWallet();
-      }
+        if (Number(userInput) === unit.current.ans) {
+          isLocked = true;
+          sfxCorrect();
+          box.className = 'ans-box ok';
+          feedbackEl.className = 'feedback ok';
+          feedbackEl.textContent = PRAISES[Math.floor(Math.random() * PRAISES.length)];
 
-      function removeCoinByValue(val) {
-        if (isSolved) return;
-        const idx = trayCoins.lastIndexOf(val);
-        if (idx === -1) return;
-        trayCoins.splice(idx, 1);
-        playSound('pop');
-        hideFeedback();
-        renderTray();
-        renderWallet();
-      }
+          unit.solved += 1;
+          counterPill.textContent = `${unit.solved} / ${unit.total}`;
+          gameProgressFill.style.width = `${(unit.solved / unit.total) * 100}%`;
 
-      function checkTrayAnswer() {
-        if (isSolved) { generateProblem(); return; }
-
-        if (state.mode === 'vending') {
-          const remaining = currentProblem.vmItems.filter(it => it.isTarget && !it.bought);
-          if (remaining.length > 0) {
-            const nextIt = remaining[0];
-            if (vmBalance < nextIt.price) {
-              playSound('wrong');
-              showFeedback('warn', '아래 지갑에서 돈을 넣고 위 자판기 버튼을 눌러주세요!');
-            } else if (currentProblem.exactOnly && vmBalance > nextIt.price) {
-              playSound('wrong');
-              showFeedback('err', '금액이 넘쳤어요! 잔돈 반환 후 딱 맞게 넣어주세요!');
+          setTimeout(() => {
+            if (unit.deck.length === 0) {
+              unit.current = null;
+              unit.closed = true;
+              openCelebration(p, unit);
             } else {
-              playSound('pop');
-              showFeedback('ok', `초록 불이 켜진 '${nextIt.name}' 버튼을 눌러 뽑아주세요! 👆`);
+              unit.current = unit.deck.pop();
+              userInput = '';
+              isLocked = false;
+              renderGame();
             }
+          }, 580);
+        } else {
+          isLocked = true;
+          sfxWrong();
+          box.className = 'ans-box bad';
+          feedbackEl.className = 'feedback bad';
+          feedbackEl.textContent = RETRIES[Math.floor(Math.random() * RETRIES.length)];
+
+          setTimeout(() => {
+            userInput = '';
+            isLocked = false;
+            updateAnsBox();
+          }, 420);
+        }
+      }
+
+      // ===== 소 단위 완료 축하 이펙트 (불꽃놀이 + 색종이 + 팡파르) =====
+      let confettiRaf = null;
+
+      function startFireworksAndConfetti() {
+        confettiCanvas.classList.remove('hidden');
+        const ctx = confettiCanvas.getContext('2d');
+        const dpr = window.devicePixelRatio || 1;
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        confettiCanvas.width = w * dpr;
+        confettiCanvas.height = h * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const confetti = Array.from({ length: 110 }, () => ({
+          x: Math.random() * w,
+          y: -20 - Math.random() * h * 0.5,
+          vx: (Math.random() - 0.5) * 3.8,
+          vy: 2.2 + Math.random() * 4.2,
+          size: 7 + Math.random() * 8,
+          rot: Math.random() * Math.PI * 2,
+          vrot: (Math.random() - 0.5) * 0.22,
+          color: CONF_COLS[Math.floor(Math.random() * CONF_COLS.length)]
+        }));
+
+        const sparks = [];
+        function spawnBurst() {
+          const cx = w * (0.18 + Math.random() * 0.64);
+          const cy = h * (0.16 + Math.random() * 0.42);
+          const col = CONF_COLS[Math.floor(Math.random() * CONF_COLS.length)];
+          for (let i = 0; i < 34; i++) {
+            const ang = (Math.PI * 2 * i) / 34 + (Math.random() - 0.5) * 0.2;
+            const spd = 2.2 + Math.random() * 4.5;
+            sparks.push({
+              x: cx,
+              y: cy,
+              vx: Math.cos(ang) * spd,
+              vy: Math.sin(ang) * spd,
+              life: 1,
+              decay: 0.015 + Math.random() * 0.012,
+              r: 3 + Math.random() * 2.8,
+              color: col
+            });
           }
-          return;
         }
 
-        const sum = trayCoins.reduce((a, b) => a + b, 0);
-        const target = currentProblem.target;
+        spawnBurst();
+        setTimeout(spawnBurst, 300);
+        let frame = 0;
 
-        if (sum === target) {
-          handleCorrect();
-        } else if (sum === 0) {
-          playSound('wrong');
-          showFeedback('warn', '먼저 돈을 쟁반에 올려주세요!');
-        } else if (sum < target) {
-          playSound('wrong');
-          const diff = target - sum;
-          const msg = state.hintOn
-            ? `조금 부족해요! (${fmt(diff)}원 더 필요해요)`
-            : '조금 부족해요! 돈을 더 올려볼까요?';
-          showFeedback('warn', msg);
-        } else {
-          playSound('wrong');
-          const diff = sum - target;
-          const msg = state.hintOn
-            ? `조금 많아요! (${fmt(diff)}원 빼볼까요?)`
-            : '조금 많이 올렸어요! 쟁반의 돈을 눌러 빼볼까요?';
-          showFeedback('err', msg);
+        function tick() {
+          frame += 1;
+          if (frame % 48 === 0) spawnBurst();
+          ctx.clearRect(0, 0, w, h);
+
+          confetti.forEach((c) => {
+            c.x += c.vx;
+            c.y += c.vy;
+            c.rot += c.vrot;
+            if (c.y > h + 20) {
+              c.y = -20;
+              c.x = Math.random() * w;
+            }
+            ctx.save();
+            ctx.translate(c.x, c.y);
+            ctx.rotate(c.rot);
+            ctx.fillStyle = c.color;
+            ctx.fillRect(-c.size / 2, -c.size / 2, c.size, c.size * 0.6);
+            ctx.restore();
+          });
+
+          for (let i = sparks.length - 1; i >= 0; i--) {
+            const s = sparks[i];
+            s.x += s.vx;
+            s.y += s.vy;
+            s.vy += 0.06;
+            s.vx *= 0.985;
+            s.life -= s.decay;
+            if (s.life <= 0) {
+              sparks.splice(i, 1);
+              continue;
+            }
+            ctx.globalAlpha = s.life;
+            ctx.fillStyle = s.color;
+            ctx.beginPath();
+            ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.globalAlpha = 1;
+          }
+
+          confettiRaf = requestAnimationFrame(tick);
         }
+        tick();
       }
 
-      function checkKeypadAnswer() {
-        if (isSolved) { generateProblem(); return; }
-        if (keypadInput === '') {
-          playSound('wrong');
-          showFeedback('warn', '숫자 버튼을 눌러 금액을 적어주세요!');
-          return;
-        }
-        const ans = parseInt(keypadInput, 10);
-        const target = currentProblem.target;
-        if (ans === target) {
-          handleCorrect();
-        } else if (ans < target) {
-          playSound('wrong');
-          showFeedback('warn', '실제 금액보다 조금 작아요! 다시 세어볼까요?');
-        } else {
-          playSound('wrong');
-          showFeedback('err', '실제 금액보다 조금 커요! 다시 세어볼까요?');
-        }
+      function stopConfetti() {
+        if (confettiRaf) cancelAnimationFrame(confettiRaf);
+        confettiRaf = null;
+        confettiCanvas.classList.add('hidden');
       }
 
-      function handleCorrect(soundDelay = 0) {
-        isSolved = true;
-        state.score += 1;
-        saveState();
-        scoreVal.textContent = state.score;
-
-        if (soundDelay > 0) setTimeout(() => playSound('success'), soundDelay);
-        else playSound('success');
-        launchConfetti();
-
-        let msg = '';
-        if (state.mode === 'vending') {
-          msg = vmReturnedTotal > 0
-            ? `뽑기 성공! 거스름돈 ${fmt(vmReturnedTotal)}원도 챙겼어요! 🎉`
-            : '딱 맞게 뽑기 성공! 참 잘했어요! 🎉';
-          renderVending();
-        } else {
-          const cheers = [
-            '정답이에요! 참 잘했어요! 🎉',
-            '딩동댕! 계산 박사님이네요! 🌟',
-            '완벽해요! 정확하게 맞혔어요! 👏',
-            '멋져요! 진짜 가게 사장님 같아요! 🏆'
-          ];
-          msg = pickRandom(cheers);
-          renderTray();
+      function findNextOpenUnitIdx(p, currentIdx) {
+        for (let i = currentIdx + 1; i < p.units.length; i++) {
+          if (!p.units[i].closed) return i;
         }
-
-        showFeedback('ok', msg, true);
-        updateActionButtons();
+        for (let i = 0; i < currentIdx; i++) {
+          if (!p.units[i].closed) return i;
+        }
+        return -1;
       }
 
-      // === 이벤트 연결 ===
-      modeGroup.addEventListener('click', e => {
-        const btn = e.target.closest('.seg-btn');
-        if (!btn) return;
-        const nextMode = btn.dataset.mode;
-        if (nextMode !== state.mode) {
-          state.mode = nextMode;
-          saveState();
-          playSound('pop');
-          generateProblem();
+      function openCelebration(p, unit) {
+        sfxFanfare();
+        startFireworksAndConfetti();
+
+        const allDone = partClosed(p);
+        const nextIdx = findNextOpenUnitIdx(p, activeUnitIdx);
+
+        if (allDone) {
+          celebrateTitle.textContent = '🎉 파트 완전 정복!';
+          celebrateDesc.innerHTML = `<b>${P_ICONS[p.id]} ${P_TITLES[p.id]}</b>의<br />모든 소 단위(${p.total}문항)를 다 풀었어요!<br />정말 최고예요!`;
+          celebrateNextBtn.classList.add('hidden');
+          celebrateListBtn.textContent = '홈으로 돌아가기';
+        } else {
+          celebrateTitle.textContent = `🎉 ${unit.u} 모음 완성!`;
+          celebrateDesc.innerHTML = `<b>${P_ICONS[p.id]} ${P_TITLES[p.id]} · ${unit.u} 모음</b><br />${unit.total}문항을 모두 해결했어요!`;
+          const nextU = p.units[nextIdx].u;
+          celebrateNextBtn.textContent = `다음 소 단위 (${nextU} 모음) ▶`;
+          celebrateNextBtn.classList.remove('hidden');
+          celebrateNextBtn.dataset.nextIdx = String(nextIdx);
+          celebrateListBtn.textContent = '소 단위 목록으로';
+        }
+
+        celebrateModal.classList.add('open');
+      }
+
+      function goHome() {
+        stopAnimation();
+        stopConfetti();
+        celebrateModal.classList.remove('open');
+        activePartId = null;
+        activeUnitIdx = null;
+        userInput = '';
+        isLocked = false;
+        renderHome();
+        showScreen('home');
+      }
+
+      // ===== 소리 토글 =====
+      function toggleSound() {
+        soundOn = !soundOn;
+        soundBtns[0].textContent = soundOn ? '🔊 소리' : '🔇 음소거';
+        for (let i = 1; i < soundBtns.length; i++) {
+          soundBtns[i].textContent = soundOn ? '🔊' : '🔇';
+        }
+        if (soundOn) {
+          getAudio();
+          sfxTap();
+        }
+      }
+      soundBtns.forEach((btn) => btn.addEventListener('click', toggleSound));
+
+      // ===== 버튼 이벤트 =====
+      document.getElementById('unitBackBtn').addEventListener('click', () => { sfxTap(); goHome(); });
+      document.getElementById('animBackBtn').addEventListener('click', () => { sfxTap(); openPart(activePartId); });
+      document.getElementById('gameBackBtn').addEventListener('click', () => { sfxTap(); openPart(activePartId); });
+      document.getElementById('rewatchBtn').addEventListener('click', () => { getAudio(); sfxTap(); startUnitAnimation(); });
+
+      animReplayBtn.addEventListener('click', () => { getAudio(); sfxTap(); startUnitAnimation(); });
+      animPauseBtn.addEventListener('click', () => {
+        sfxTap();
+        animPaused = !animPaused;
+        animPauseBtn.textContent = animPaused ? '▶ 계속' : '⏸ 멈춤';
+        document.querySelectorAll('.flying-block').forEach((el) => {
+          el.getAnimations().forEach((a) => (animPaused ? a.pause() : a.play()));
+        });
+      });
+      animSkipBtn.addEventListener('click', () => { sfxTap(); startQuiz(); });
+
+      celebrateNextBtn.addEventListener('click', () => {
+        sfxTap();
+        stopConfetti();
+        celebrateModal.classList.remove('open');
+        const nextIdx = Number(celebrateNextBtn.dataset.nextIdx);
+        enterUnit(nextIdx);
+      });
+
+      celebrateListBtn.addEventListener('click', () => {
+        sfxTap();
+        if (activePartId !== null && partClosed(parts[activePartId])) {
+          goHome();
+        } else {
+          openPart(activePartId);
         }
       });
 
-      levelGroup.addEventListener('click', e => {
-        const btn = e.target.closest('.seg-btn');
-        if (!btn) return;
-        const nextLv = Number(btn.dataset.level);
-        if (nextLv !== state.level) {
-          state.level = nextLv;
-          saveState();
-          playSound('pop');
-          generateProblem();
-        }
-      });
+      document.getElementById('iosCloseBtn').addEventListener('click', () => iosModal.classList.remove('open'));
 
-      hintBtn.addEventListener('click', () => {
-        state.hintOn = !state.hintOn;
-        saveState();
-        playSound('pop');
-        renderUI();
-      });
-
-      soundBtn.addEventListener('click', () => {
-        state.soundOn = !state.soundOn;
-        saveState();
-        if (state.soundOn) playSound('pop');
-        soundBtn.textContent = state.soundOn ? '🔊' : '🔇';
-      });
-
-      clearTrayBtn.addEventListener('click', () => {
-        if (state.mode === 'vending') {
-          returnVendingBalance();
-          return;
-        }
-        if (isSolved || trayCoins.length === 0) return;
-        trayCoins = [];
-        playSound('pop');
-        hideFeedback();
-        renderTray();
-        renderWallet();
-      });
-
-      checkTrayBtn.addEventListener('click', checkTrayAnswer);
-      nextBtnInline.addEventListener('click', () => {
-        playSound('pop');
-        generateProblem();
-      });
-
-      keypadPanel.addEventListener('click', e => {
-        const btn = e.target.closest('.key-btn');
-        if (!btn) return;
-        const key = btn.dataset.key;
-        if (key === 'submit') { checkKeypadAnswer(); return; }
-        if (isSolved) return;
-
-        playSound('pop');
-        hideFeedback();
-
-        if (key === 'clear') keypadInput = '';
-        else if (key === 'back') keypadInput = keypadInput.slice(0, -1);
-        else {
-          if (keypadInput === '0') keypadInput = '';
-          const next = keypadInput + key;
-          if (next.length <= 6) keypadInput = next.replace(/^0+(?=\d)/, '');
-        }
-        renderKeypadDisplay();
-      });
-
-      // === PWA 설치 & 서비스 워커 ===
+      // ===== PWA 설치 버튼 & 서비스 워커 등록 =====
       let deferredPrompt = null;
+      const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
       const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-      const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
 
-      if (!isStandalone && isIOS) installBtn.style.display = 'inline-flex';
+      if (isIos && !isStandalone) installBtn.classList.remove('hidden');
 
-      window.addEventListener('beforeinstallprompt', e => {
+      window.addEventListener('beforeinstallprompt', (e) => {
         e.preventDefault();
         deferredPrompt = e;
-        if (!isStandalone) installBtn.style.display = 'inline-flex';
+        installBtn.classList.remove('hidden');
+      });
+
+      window.addEventListener('appinstalled', () => {
+        deferredPrompt = null;
+        installBtn.classList.add('hidden');
       });
 
       installBtn.addEventListener('click', async () => {
         if (deferredPrompt) {
           deferredPrompt.prompt();
-          const { outcome } = await deferredPrompt.userChoice;
-          if (outcome === 'accepted') installBtn.style.display = 'none';
+          await deferredPrompt.userChoice;
           deferredPrompt = null;
-        } else if (isIOS) {
-          iosModal.classList.add('show');
+          installBtn.classList.add('hidden');
+        } else if (isIos) {
+          iosModal.classList.add('open');
         }
-      });
-
-      window.addEventListener('appinstalled', () => {
-        installBtn.style.display = 'none';
-        deferredPrompt = null;
-      });
-
-      closeIosModal.addEventListener('click', () => iosModal.classList.remove('show'));
-      iosModal.addEventListener('click', e => {
-        if (e.target === iosModal) iosModal.classList.remove('show');
       });
 
       if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {
-          navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
-            .then(reg => reg.update())
-            .catch(() => {});
+          navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(() => {});
         });
       }
 
-      // 시작
-      resizeCanvas();
-      generateProblem();
-      preloadRealMoneyImages();
+      renderKeypad();
+      renderHome();
     })();
   </script>
 </body>
