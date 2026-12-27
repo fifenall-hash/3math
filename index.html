@@ -790,6 +790,238 @@
     }
     .modal-btn.secondary:active { box-shadow: 0 1px 0 #BCAAA4; }
 
+    /* ===== 직접 문제 만들기 화면 ===== */
+    .custom-entry-btn {
+      flex-shrink: 0;
+      width: 100%;
+      border: none;
+      border-radius: 18px;
+      padding: clamp(10px, 1.7vh, 14px) 16px;
+      background: var(--accent);
+      color: #FFFFFF;
+      font-size: clamp(0.95rem, 2.5vw, 1.15rem);
+      font-weight: 900;
+      box-shadow: 0 4px 0 rgba(62,39,35,0.22);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.08s ease;
+    }
+    .custom-entry-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(62,39,35,0.22); }
+
+    .custom-body {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: clamp(8px, 1.4vh, 12px);
+      padding-bottom: 4px;
+    }
+
+    .custom-card {
+      background: var(--card);
+      border-radius: 22px;
+      box-shadow: var(--shadow);
+      padding: clamp(10px, 1.8vh, 18px) clamp(12px, 2.4vw, 20px);
+      display: flex;
+      flex-direction: column;
+      gap: clamp(8px, 1.3vh, 12px);
+    }
+
+    .custom-eq-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: nowrap;
+      gap: clamp(5px, 1.4vw, 12px);
+      font-size: clamp(1.5rem, min(4.6vh, 6.4vw), 2.8rem);
+      font-weight: 900;
+      line-height: 1;
+    }
+    .custom-eq-row.compact {
+      font-size: clamp(1.25rem, min(4vh, 5.2vw), 2.3rem);
+      gap: clamp(4px, 1vw, 9px);
+    }
+
+    .custom-slot {
+      min-width: clamp(44px, 11vw, 72px);
+      height: clamp(44px, 8.2vh, 68px);
+      padding: 0 8px;
+      border-radius: 15px;
+      border: 3px solid #D7CCC8;
+      background: #FFFDF7;
+      color: var(--text);
+      font-size: inherit;
+      font-weight: 900;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.1s ease, border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+    }
+    .custom-slot.active {
+      border-color: var(--accent);
+      background: #FFF8E1;
+      box-shadow: 0 0 0 4px rgba(255, 112, 67, 0.22);
+      transform: scale(1.06);
+    }
+    .custom-slot.qmark {
+      border: 3px dashed var(--accent);
+      background: #FFF8E1;
+      color: var(--accent);
+      cursor: default;
+    }
+
+    .custom-toggles {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .mini-chip-btn {
+      border: 2px solid #E0D6CC;
+      border-radius: 999px;
+      background: #FFFDF7;
+      color: var(--text);
+      font-size: clamp(0.76rem, 1.9vw, 0.9rem);
+      font-weight: 800;
+      padding: 5px 11px;
+      cursor: pointer;
+    }
+    .mini-chip-btn:active { transform: scale(0.96); }
+    .mini-chip-btn.on {
+      border-color: var(--accent);
+      background: #FFF3E0;
+      color: var(--text);
+    }
+
+    .custom-status {
+      text-align: center;
+      font-size: clamp(0.82rem, 2.1vw, 0.98rem);
+      font-weight: 800;
+      color: var(--ok);
+      min-height: 1.3em;
+    }
+    .custom-status.err { color: var(--bad); }
+
+    .picker-label {
+      font-size: clamp(0.78rem, 2vw, 0.92rem);
+      font-weight: 800;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .num-pad {
+      display: grid;
+      grid-template-columns: repeat(9, 1fr);
+      gap: clamp(4px, 0.9vw, 8px);
+    }
+    .num-pad.wide {
+      grid-template-columns: repeat(6, 1fr);
+    }
+    .num-btn {
+      border: 2px solid rgba(62,39,35,0.14);
+      border-radius: 12px;
+      background: #FFFDF7;
+      color: var(--text);
+      font-size: clamp(0.95rem, min(2.8vh, 4vw), 1.3rem);
+      font-weight: 900;
+      padding: clamp(7px, 1.3vh, 12px) 0;
+      box-shadow: 0 3px 0 rgba(62,39,35,0.12);
+      cursor: pointer;
+      transition: transform 0.08s ease, background 0.12s ease, opacity 0.12s ease;
+    }
+    .num-btn:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 rgba(62,39,35,0.12); }
+    .num-btn.selected {
+      background: var(--accent);
+      color: #FFFFFF;
+      border-color: var(--accent);
+    }
+    .num-btn:disabled {
+      opacity: 0.28;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    .custom-btn-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .custom-btn-row .ctrl-btn {
+      flex: 1;
+      min-width: 96px;
+      text-align: center;
+    }
+    .ctrl-btn.accent {
+      background: var(--accent);
+      color: #FFFFFF;
+      box-shadow: 0 4px 0 rgba(62,39,35,0.22);
+    }
+    .ctrl-btn.accent:active { box-shadow: 0 1px 0 rgba(62,39,35,0.22); }
+    .ctrl-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .custom-list-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .custom-list-title {
+      font-size: clamp(0.92rem, 2.3vw, 1.08rem);
+      font-weight: 900;
+    }
+    .custom-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      align-content: flex-start;
+      min-height: 44px;
+    }
+    .custom-empty {
+      width: 100%;
+      text-align: center;
+      color: var(--muted);
+      font-size: clamp(0.8rem, 2vw, 0.94rem);
+      font-weight: 700;
+      padding: 10px 4px;
+    }
+    .problem-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 12px;
+      background: #FFF8E1;
+      border: 2px solid rgba(62,39,35,0.14);
+      font-size: clamp(0.85rem, 2.1vw, 1rem);
+      font-weight: 900;
+      color: var(--text);
+    }
+    .problem-chip .chip-del {
+      border: none;
+      background: rgba(62,39,35,0.12);
+      color: var(--text);
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 900;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+    }
+
     /* 가로 화면 대응 */
     @media (orientation: landscape) and (min-width: 600px) {
       .part-grid {
@@ -813,6 +1045,11 @@
       .unit-grid {
         grid-template-columns: repeat(5, 1fr);
         grid-template-rows: repeat(2, 1fr);
+      }
+      .custom-body {
+        display: grid;
+        grid-template-columns: 1.25fr 0.95fr;
+        align-items: start;
       }
     }
 
@@ -863,6 +1100,46 @@
         <button id="soundUnitBtn" class="icon-btn" type="button">🔊</button>
       </header>
       <main id="unitGrid" class="unit-grid"></main>
+      <button id="openCustomBtn" class="custom-entry-btn" type="button">✏️ 직접 문제 만들기</button>
+    </section>
+
+    <!-- 2-2. 파트별 직접 문제 만들기 화면 -->
+    <section id="customScreen" class="screen">
+      <header class="topbar">
+        <button id="customBackBtn" class="icon-btn" type="button">← 소단위</button>
+        <div class="game-meta">
+          <span id="customBadge" class="part-badge"></span>
+          <span id="customCountPill" class="counter-pill">0문제</span>
+        </div>
+        <button id="soundCustomBtn" class="icon-btn" type="button">🔊</button>
+      </header>
+
+      <div class="custom-body">
+        <div class="custom-card">
+          <div id="customEqRow" class="custom-eq-row"></div>
+          <div id="customToggles" class="custom-toggles"></div>
+          <div id="customStatus" class="custom-status"></div>
+          <div id="pickerLabel" class="picker-label"></div>
+          <div id="customNumPad" class="num-pad"></div>
+          <div class="custom-btn-row">
+            <button id="customAddBtn" class="ctrl-btn accent" type="button">➕ 목록에 추가</button>
+            <button id="customNowAnimBtn" class="ctrl-btn" type="button">🎬 바로 원리</button>
+            <button id="customNowPlayBtn" class="ctrl-btn primary" type="button">🎮 바로 풀기</button>
+          </div>
+        </div>
+
+        <div class="custom-card">
+          <div class="custom-list-head">
+            <div class="custom-list-title">📋 내가 만든 문제 목록</div>
+            <button id="customClearBtn" class="mini-chip-btn" type="button">🗑 비우기</button>
+          </div>
+          <div id="customChips" class="custom-chips"></div>
+          <div class="custom-btn-row">
+            <button id="customListAnimBtn" class="ctrl-btn" type="button">🎬 목록 원리 보기</button>
+            <button id="customListPlayBtn" class="ctrl-btn primary" type="button">🎮 목록 문제 풀기</button>
+          </div>
+        </div>
+      </div>
     </section>
 
     <!-- 3. 소 단위 시작 전 시각 애니메이션 화면 -->
@@ -1152,6 +1429,7 @@
       const screens = {
         home: document.getElementById('homeScreen'),
         unit: document.getElementById('unitScreen'),
+        custom: document.getElementById('customScreen'),
         anim: document.getElementById('animScreen'),
         game: document.getElementById('gameScreen')
       };
@@ -1159,6 +1437,23 @@
       const unitPartBadge = document.getElementById('unitPartBadge');
       const unitTotalPill = document.getElementById('unitTotalPill');
       const unitGrid = document.getElementById('unitGrid');
+      const openCustomBtn = document.getElementById('openCustomBtn');
+      const customBadge = document.getElementById('customBadge');
+      const customCountPill = document.getElementById('customCountPill');
+      const customEqRow = document.getElementById('customEqRow');
+      const customToggles = document.getElementById('customToggles');
+      const customStatus = document.getElementById('customStatus');
+      const pickerLabel = document.getElementById('pickerLabel');
+      const customNumPad = document.getElementById('customNumPad');
+      const customAddBtn = document.getElementById('customAddBtn');
+      const customNowAnimBtn = document.getElementById('customNowAnimBtn');
+      const customNowPlayBtn = document.getElementById('customNowPlayBtn');
+      const customClearBtn = document.getElementById('customClearBtn');
+      const customChips = document.getElementById('customChips');
+      const customListAnimBtn = document.getElementById('customListAnimBtn');
+      const customListPlayBtn = document.getElementById('customListPlayBtn');
+      const animBackBtn = document.getElementById('animBackBtn');
+      const gameBackBtn = document.getElementById('gameBackBtn');
       const animBadge = document.getElementById('animBadge');
       const animStepPill = document.getElementById('animStepPill');
       const animEq = document.getElementById('animEq');
@@ -1184,9 +1479,41 @@
       const soundBtns = [
         document.getElementById('soundHomeBtn'),
         document.getElementById('soundUnitBtn'),
+        document.getElementById('soundCustomBtn'),
         document.getElementById('soundAnimBtn'),
         document.getElementById('soundGameBtn')
       ];
+
+      // ===== 파트별 직접 문제 만들기 상태 (로컬 저장 지원) =====
+      const CUSTOM_STORE_KEY = '3math_custom_v1';
+      function loadCustomBanks() {
+        try {
+          const raw = localStorage.getItem(CUSTOM_STORE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed) && parsed.length === 3 && parsed.every(Array.isArray)) {
+              return parsed;
+            }
+          }
+        } catch (e) {}
+        return [[], [], []];
+      }
+      function saveCustomBanks() {
+        try {
+          localStorage.setItem(CUSTOM_STORE_KEY, JSON.stringify(customBanks));
+        } catch (e) {}
+      }
+      const customBanks = loadCustomBanks();
+      let activeCustomUnit = null;
+      let customDraft = null;
+
+      function getActiveUnit() {
+        if (activeCustomUnit) return activeCustomUnit;
+        if (activePartId !== null && activeUnitIdx !== null) {
+          return parts[activePartId].units[activeUnitIdx];
+        }
+        return null;
+      }
 
       function showScreen(name) {
         Object.entries(screens).forEach(([k, el]) => {
@@ -1245,6 +1572,7 @@
         celebrateModal.classList.remove('open');
         activePartId = partId;
         activeUnitIdx = null;
+        activeCustomUnit = null;
         renderUnitList();
         showScreen('unit');
       }
@@ -1254,6 +1582,11 @@
         unitPartBadge.textContent = `${P_ICONS[p.id]} ${P_TITLES[p.id]}`;
         unitPartBadge.style.background = P_COLORS[p.id];
         unitTotalPill.textContent = `${partSolved(p)} / ${p.total}`;
+        document.documentElement.style.setProperty('--accent', P_COLORS[p.id]);
+        const savedCnt = customBanks[p.id].length;
+        openCustomBtn.textContent = savedCnt > 0
+          ? `✏️ 직접 문제 만들기 (내 문제 ${savedCnt}개)`
+          : '✏️ 직접 문제 만들기';
 
         unitGrid.innerHTML = '';
         p.units.forEach((unit, idx) => {
@@ -1287,9 +1620,289 @@
       }
 
       function enterUnit(unitIdx) {
+        activeCustomUnit = null;
         activeUnitIdx = unitIdx;
         const unit = parts[activePartId].units[unitIdx];
         if (!unit.seenAnim && unit.solved === 0) {
+          startUnitAnimation();
+        } else {
+          startQuiz();
+        }
+      }
+
+      // ===== 2-2. 파트별 직접 문제 만들기 화면 =====
+      function defaultCustomDraft(partId) {
+        if (partId === 0) return { x: 7, y: 5, swapSide: false, activeSlot: 'x' };
+        if (partId === 1) return { a: 7, c: 12, swapAdd: false, swapSide: false, activeSlot: 'a' };
+        return { x: 8, y: 6, c: 7, swapBlank: false, swapSide: false, activeSlot: 'x' };
+      }
+
+      function formatProblemText(q) {
+        if (q.mode === 0) {
+          const sumSide = `${q.x} + ${q.y}`;
+          return q.swapSide ? `? = ${sumSide}` : `${sumSide} = ?`;
+        }
+        if (q.mode === 1) {
+          const exprSide = q.swapAdd ? `? + ${q.a}` : `${q.a} + ?`;
+          return q.swapSide ? `${q.c} = ${exprSide}` : `${exprSide} = ${q.c}`;
+        }
+        const fullSide = `${q.x} + ${q.y}`;
+        const blankSide = q.swapBlank ? `? + ${q.c}` : `${q.c} + ?`;
+        return q.swapSide ? `${blankSide} = ${fullSide}` : `${fullSide} = ${blankSide}`;
+      }
+
+      function buildProblemFromDraft(partId, d) {
+        if (partId === 0) {
+          if (d.x < 1 || d.x > 9 || d.y < 1 || d.y > 9) return null;
+          return { mode: 0, x: d.x, y: d.y, swapSide: !!d.swapSide, ans: d.x + d.y };
+        }
+        if (partId === 1) {
+          const b = d.c - d.a;
+          if (d.a < 1 || d.a > 9 || b < 1 || b > 9) return null;
+          return { mode: 1, a: d.a, c: d.c, ans: b, swapAdd: !!d.swapAdd, swapSide: !!d.swapSide };
+        }
+        const ans = d.x + d.y - d.c;
+        if (d.x < 1 || d.x > 9 || d.y < 1 || d.y > 9 || d.c < 1 || d.c > 9 || ans < 1 || ans > 9) {
+          return null;
+        }
+        return { mode: 2, x: d.x, y: d.y, c: d.c, ans, swapBlank: !!d.swapBlank, swapSide: !!d.swapSide };
+      }
+
+      function toAnimItem(q) {
+        if (q.mode === 0) {
+          return { mode: 0, a: q.x, b: q.y, swapSide: !!q.swapSide, fixed: true };
+        }
+        if (q.mode === 1) {
+          return { mode: 1, a: q.a, b: q.ans, c: q.c, swapAdd: !!q.swapAdd, swapSide: !!q.swapSide, fixed: true };
+        }
+        return { mode: 2, a: q.x, b: q.y, c: q.c, d: q.ans, swapBlank: !!q.swapBlank, swapSide: !!q.swapSide, fixed: true };
+      }
+
+      function makeCustomSession(partId, items) {
+        const copies = items.map((q) => ({ ...q }));
+        return {
+          isCustom: true,
+          partId,
+          sourceItems: copies,
+          total: copies.length,
+          solved: 0,
+          deck: [...copies].reverse(),
+          current: null,
+          closed: false,
+          seenAnim: false,
+          animItems: copies.map((q) => toAnimItem(q))
+        };
+      }
+
+      function openCustomMaker(partId = activePartId) {
+        stopAnimation();
+        stopConfetti();
+        celebrateModal.classList.remove('open');
+        activePartId = partId;
+        activeUnitIdx = null;
+        activeCustomUnit = null;
+        if (!customDraft || customDraft._partId !== partId) {
+          customDraft = { ...defaultCustomDraft(partId), _partId: partId };
+        }
+        const p = parts[partId];
+        customBadge.textContent = `${P_ICONS[p.id]} 직접 만들기`;
+        customBadge.style.background = P_COLORS[p.id];
+        document.documentElement.style.setProperty('--accent', P_COLORS[p.id]);
+        renderCustomMaker();
+        showScreen('custom');
+      }
+
+      function renderCustomMaker() {
+        const partId = activePartId;
+        const d = customDraft;
+        const bank = customBanks[partId];
+        customCountPill.textContent = `${bank.length}문제`;
+
+        // 1) 수식 슬롯 렌더링
+        customEqRow.innerHTML = '';
+        customEqRow.classList.toggle('compact', partId === 2);
+
+        const makeSlotBtn = (key, val) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'custom-slot' + (d.activeSlot === key ? ' active' : '');
+          btn.textContent = String(val);
+          btn.style.borderColor = d.activeSlot === key ? P_COLORS[partId] : blockColor(Math.min(10, Math.max(1, val)));
+          btn.addEventListener('click', () => {
+            sfxTap();
+            d.activeSlot = key;
+            renderCustomMaker();
+          });
+          return btn;
+        };
+        const makeQSlot = () => {
+          const sp = document.createElement('span');
+          sp.className = 'custom-slot qmark';
+          sp.textContent = '?';
+          return sp;
+        };
+        const makeOpSpan = (s) => {
+          const sp = document.createElement('span');
+          sp.className = 'eq-op';
+          sp.textContent = s;
+          return sp;
+        };
+
+        if (partId === 0) {
+          const els = d.swapSide
+            ? [makeQSlot(), makeOpSpan('='), makeSlotBtn('x', d.x), makeOpSpan('+'), makeSlotBtn('y', d.y)]
+            : [makeSlotBtn('x', d.x), makeOpSpan('+'), makeSlotBtn('y', d.y), makeOpSpan('='), makeQSlot()];
+          els.forEach((el) => customEqRow.appendChild(el));
+        } else if (partId === 1) {
+          const expr = d.swapAdd
+            ? [makeQSlot(), makeOpSpan('+'), makeSlotBtn('a', d.a)]
+            : [makeSlotBtn('a', d.a), makeOpSpan('+'), makeQSlot()];
+          const els = d.swapSide
+            ? [makeSlotBtn('c', d.c), makeOpSpan('='), ...expr]
+            : [...expr, makeOpSpan('='), makeSlotBtn('c', d.c)];
+          els.forEach((el) => customEqRow.appendChild(el));
+        } else {
+          const full = [makeSlotBtn('x', d.x), makeOpSpan('+'), makeSlotBtn('y', d.y)];
+          const blank = d.swapBlank
+            ? [makeQSlot(), makeOpSpan('+'), makeSlotBtn('c', d.c)]
+            : [makeSlotBtn('c', d.c), makeOpSpan('+'), makeQSlot()];
+          const els = d.swapSide
+            ? [...blank, makeOpSpan('='), ...full]
+            : [...full, makeOpSpan('='), ...blank];
+          els.forEach((el) => customEqRow.appendChild(el));
+        }
+
+        // 2) 식 배치 토글 버튼
+        customToggles.innerHTML = '';
+        const sideBtn = document.createElement('button');
+        sideBtn.type = 'button';
+        sideBtn.className = 'mini-chip-btn' + (d.swapSide ? ' on' : '');
+        sideBtn.textContent = '⇄ 등호 좌우 바꾸기';
+        sideBtn.addEventListener('click', () => {
+          sfxTap();
+          d.swapSide = !d.swapSide;
+          renderCustomMaker();
+        });
+        customToggles.appendChild(sideBtn);
+
+        if (partId === 1 || partId === 2) {
+          const qKey = partId === 1 ? 'swapAdd' : 'swapBlank';
+          const qBtn = document.createElement('button');
+          qBtn.type = 'button';
+          qBtn.className = 'mini-chip-btn' + (d[qKey] ? ' on' : '');
+          qBtn.textContent = '🔀 ? 위치 바꾸기';
+          qBtn.addEventListener('click', () => {
+            sfxTap();
+            d[qKey] = !d[qKey];
+            renderCustomMaker();
+          });
+          customToggles.appendChild(qBtn);
+        }
+
+        // 3) 유효성 및 정답 미리보기
+        const built = buildProblemFromDraft(partId, d);
+        if (built) {
+          customStatus.className = 'custom-status';
+          customStatus.textContent = `완성된 식: ${formatProblemText(built)}  (정답 ${built.ans})`;
+        } else {
+          customStatus.className = 'custom-status err';
+          customStatus.textContent = '빈칸 정답이 1~9 사이가 되도록 숫자를 골라 주세요!';
+        }
+        customAddBtn.disabled = !built;
+        customNowAnimBtn.disabled = !built;
+        customNowPlayBtn.disabled = !built;
+
+        // 4) 활성 슬롯용 숫자 선택 패드
+        const slotLabels = partId === 0
+          ? { x: '첫 번째 숫자 (1~9)', y: '두 번째 숫자 (1~9)' }
+          : partId === 1
+            ? { a: '더하는 숫자 (1~9)', c: `합계 숫자 (${d.a + 1}~${d.a + 9})` }
+            : { x: '첫 번째 숫자 (1~9)', y: '두 번째 숫자 (1~9)', c: `알려진 숫자 (${Math.max(1, d.x + d.y - 9)}~${Math.min(9, d.x + d.y - 1)})` };
+        pickerLabel.textContent = `선택 중: ${slotLabels[d.activeSlot]}`;
+
+        const isSumPad = partId === 1 && d.activeSlot === 'c';
+        customNumPad.className = 'num-pad' + (isSumPad ? ' wide' : '');
+        customNumPad.innerHTML = '';
+
+        const minV = isSumPad ? 2 : 1;
+        const maxV = isSumPad ? 18 : 9;
+        const validMin = isSumPad
+          ? d.a + 1
+          : (partId === 2 && d.activeSlot === 'c')
+            ? Math.max(1, d.x + d.y - 9)
+            : 1;
+        const validMax = isSumPad
+          ? d.a + 9
+          : (partId === 2 && d.activeSlot === 'c')
+            ? Math.min(9, d.x + d.y - 1)
+            : 9;
+
+        for (let n = minV; n <= maxV; n++) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'num-btn' + (d[d.activeSlot] === n ? ' selected' : '');
+          btn.textContent = String(n);
+          const disabled = n < validMin || n > validMax;
+          btn.disabled = disabled;
+          if (!disabled && d[d.activeSlot] !== n && n <= 9) {
+            btn.style.borderColor = blockColor(n);
+          }
+          btn.addEventListener('click', () => {
+            sfxTap();
+            d[d.activeSlot] = n;
+            // 종속 숫자가 유효 범위를 벗어나면 자동으로 가장 가까운 유효값으로 보정
+            if (partId === 1 && d.activeSlot === 'a') {
+              if (d.c < d.a + 1) d.c = d.a + 1;
+              if (d.c > d.a + 9) d.c = d.a + 9;
+            } else if (partId === 2 && (d.activeSlot === 'x' || d.activeSlot === 'y')) {
+              const lo = Math.max(1, d.x + d.y - 9);
+              const hi = Math.min(9, d.x + d.y - 1);
+              if (d.c < lo) d.c = lo;
+              if (d.c > hi) d.c = hi;
+            }
+            renderCustomMaker();
+          });
+          customNumPad.appendChild(btn);
+        }
+
+        // 5) 내가 만든 문제 목록 렌더링
+        customChips.innerHTML = '';
+        if (bank.length === 0) {
+          customChips.innerHTML = '<div class="custom-empty">아직 추가한 문제가 없어요.<br />위에서 숫자를 고르고 [➕ 목록에 추가]를 눌러 보세요!</div>';
+        } else {
+          bank.forEach((q, idx) => {
+            const chip = document.createElement('div');
+            chip.className = 'problem-chip';
+            const txt = document.createElement('span');
+            txt.textContent = `${idx + 1}. ${formatProblemText(q)}`;
+            const del = document.createElement('button');
+            del.type = 'button';
+            del.className = 'chip-del';
+            del.title = '삭제';
+            del.textContent = '✕';
+            del.addEventListener('click', () => {
+              sfxTap();
+              bank.splice(idx, 1);
+              saveCustomBanks();
+              renderCustomMaker();
+            });
+            chip.append(txt, del);
+            customChips.appendChild(chip);
+          });
+        }
+
+        const hasList = bank.length > 0;
+        customClearBtn.disabled = !hasList;
+        customListAnimBtn.disabled = !hasList;
+        customListPlayBtn.disabled = !hasList;
+        customListAnimBtn.textContent = hasList ? `🎬 목록 원리 (${bank.length})` : '🎬 목록 원리 보기';
+        customListPlayBtn.textContent = hasList ? `🎮 목록 풀기 (${bank.length})` : '🎮 목록 문제 풀기';
+      }
+
+      function launchCustomProblems(items, startWithAnim) {
+        if (!items || items.length === 0) return;
+        activeCustomUnit = makeCustomSession(activePartId, items);
+        if (startWithAnim) {
           startUnitAnimation();
         } else {
           startQuiz();
@@ -1685,6 +2298,7 @@
       }
 
       // 앞쪽 taken개가 빠진 뒤 남은 블록(taken..total-1)을 앞쪽(0..rem-1)으로 매 스텝 1개 단일 덩어리씩 정리
+      // taken >= rem 과 taken < rem 모두(1..9 범위 전체) 겹침 없이 단일 덩어리 이동 보장
       async function tidyRemainderSlots(allSlots, taken, total, remColor, extraFrame, runId) {
         const rem = total - taken;
         if (rem <= 0) return true;
@@ -1695,31 +2309,36 @@
           return arr;
         };
 
+        // taken >= rem이면 [taken..total-1] -> [0..rem-1],
+        // taken < rem이면 [taken..rem-1]은 제자리에 두고 [rem..total-1] -> [0..taken-1]만 이동
+        const srcStart = Math.max(taken, rem);
+        const dstLen = Math.min(taken, rem);
         const steps = [];
+
         if (total <= 10) {
-          if (taken < 5 && total > 5) {
+          if (srcStart < 5 && total > 5) {
             // 1열 위쪽과 2열 아래쪽에 나뉜 경우: 2열 덩어리를 1열 아래로 → 1열 위쪽 덩어리를 그 위로
             const p2 = total - 5;
-            const p1 = 5 - taken;
+            const p1 = 5 - srcStart;
             steps.push({ src: sliceSlots(5, p2), dst: sliceSlots(0, p2) });
-            steps.push({ src: sliceSlots(taken, p1), dst: sliceSlots(p2, p1) });
+            steps.push({ src: sliceSlots(srcStart, p1), dst: sliceSlots(p2, p1) });
           } else {
-            steps.push({ src: sliceSlots(taken, rem), dst: sliceSlots(0, rem) });
+            steps.push({ src: sliceSlots(srcStart, dstLen), dst: sliceSlots(0, dstLen) });
           }
         } else {
           // 두 번째 10칸판 전체를 먼저 단일 덩어리로 첫 번째 판 앞쪽에 배치
           const n2 = total - 10;
-          const n1 = 10 - taken;
+          const n1 = 10 - srcStart;
           steps.push({ src: sliceSlots(10, n2), dst: sliceSlots(0, n2), ghostExtraAfter: true });
 
-          if (n2 < 5 && rem > 5) {
-            // 첫 번째 판 2열에 남은 블록이 1열 빈 칸과 2열에 나뉘어 들어가야 하는 경우: 2단계 단일 덩어리 정리
+          if (n2 < 5 && dstLen > 5) {
+            // 첫 번째 판 2열에 남은 이동 블록이 1열 빈 칸과 2열에 나뉘어 들어가야 하는 경우: 2단계 단일 덩어리 정리
             const gap = 5 - n2;
-            const col2Need = rem - 5;
+            const col2Need = dstLen - 5;
             steps.push({ src: sliceSlots(10 - gap, gap), dst: sliceSlots(n2, gap) });
-            steps.push({ src: sliceSlots(taken, col2Need), dst: sliceSlots(5, col2Need) });
+            steps.push({ src: sliceSlots(srcStart, col2Need), dst: sliceSlots(5, col2Need) });
           } else {
-            steps.push({ src: sliceSlots(taken, n1), dst: sliceSlots(n2, n1) });
+            steps.push({ src: sliceSlots(srcStart, n1), dst: sliceSlots(n2, n1) });
           }
         }
 
@@ -1838,8 +2457,8 @@
         if (item.mode === 0) {
           // ── 파트 1: 한 자릿수 덧셈 (x + y = ? 또는 ? = x + y) ──
           blockArena.classList.remove('multi');
-          const swapAdd = coin();
-          const swapSide = coin();
+          const swapAdd = item.fixed ? false : coin();
+          const swapSide = item.fixed ? !!item.swapSide : coin();
           const x = swapAdd ? item.b : item.a;
           const y = swapAdd ? item.a : item.b;
           const sum = x + y;
@@ -1897,8 +2516,8 @@
           // ── 파트 2: 빈칸 채우기 (a+?=c, ?+a=c, c=a+?, c=?+a) ──
           blockArena.classList.add('multi');
           const { a, b, c } = item;
-          const swapAdd = coin();
-          const swapSide = coin();
+          const swapAdd = item.fixed ? !!item.swapAdd : coin();
+          const swapSide = item.fixed ? !!item.swapSide : coin();
 
           const exprSide = document.createElement('div');
           exprSide.className = 'arena-side';
@@ -1970,9 +2589,9 @@
           blockArena.classList.add('multi');
           const { a, b, c, d } = item;
           const sum = a + b;
-          const swapPair = coin();
-          const swapBlank = coin();
-          const swapSide = coin();
+          const swapPair = item.fixed ? false : coin();
+          const swapBlank = item.fixed ? !!item.swapBlank : coin();
+          const swapSide = item.fixed ? !!item.swapSide : coin();
           const x = swapPair ? b : a;
           const y = swapPair ? a : b;
 
@@ -2104,10 +2723,14 @@
       async function startUnitAnimation() {
         stopAnimation();
         const p = parts[activePartId];
-        const unit = p.units[activeUnitIdx];
+        const unit = getActiveUnit();
+        if (!unit) return;
         const runId = animRunId;
 
-        animBadge.textContent = `${P_ICONS[p.id]} ${unit.u} 모음 원리`;
+        animBackBtn.textContent = unit.isCustom ? '← 만들기' : '← 소단위';
+        animBadge.textContent = unit.isCustom
+          ? `${P_ICONS[p.id]} 직접 만든 원리`
+          : `${P_ICONS[p.id]} ${unit.u} 모음 원리`;
         animBadge.style.background = P_COLORS[p.id];
         document.documentElement.style.setProperty('--accent', P_COLORS[p.id]);
         showScreen('anim');
@@ -2146,20 +2769,29 @@
       function startQuiz() {
         stopAnimation();
         const p = parts[activePartId];
-        const unit = p.units[activeUnitIdx];
+        const unit = getActiveUnit();
+        if (!unit) return;
         if (unit.closed) {
-          openPart(activePartId);
-          return;
+          if (unit.isCustom) {
+            activeCustomUnit = makeCustomSession(activePartId, unit.sourceItems);
+          } else {
+            openPart(activePartId);
+            return;
+          }
         }
-        unit.seenAnim = true;
+        const curUnit = getActiveUnit();
+        curUnit.seenAnim = true;
         userInput = '';
         isLocked = false;
 
-        if (!unit.current && unit.deck.length > 0) {
-          unit.current = unit.deck.pop();
+        if (!curUnit.current && curUnit.deck.length > 0) {
+          curUnit.current = curUnit.deck.pop();
         }
 
-        gameBadge.textContent = `${P_ICONS[p.id]} ${unit.u} 모음`;
+        gameBackBtn.textContent = curUnit.isCustom ? '← 만들기' : '← 소단위';
+        gameBadge.textContent = curUnit.isCustom
+          ? `${P_ICONS[p.id]} 직접 만든 문제`
+          : `${P_ICONS[p.id]} ${curUnit.u} 모음`;
         gameBadge.style.background = P_COLORS[p.id];
         gameProgressFill.style.background = P_COLORS[p.id];
         document.documentElement.style.setProperty('--accent', P_COLORS[p.id]);
@@ -2170,7 +2802,7 @@
 
       function renderGame() {
         const p = parts[activePartId];
-        const unit = p.units[activeUnitIdx];
+        const unit = getActiveUnit();
         const q = unit.current;
         counterPill.textContent = `${unit.solved} / ${unit.total}`;
         gameProgressFill.style.width = `${(unit.solved / unit.total) * 100}%`;
@@ -2214,7 +2846,7 @@
       }
 
       function handleKey(label) {
-        if (isLocked || activePartId === null || activeUnitIdx === null) return;
+        if (isLocked || activePartId === null || !getActiveUnit()) return;
 
         if (label === '지우기') {
           sfxTap();
@@ -2236,7 +2868,7 @@
 
       function checkAnswer() {
         const p = parts[activePartId];
-        const unit = p.units[activeUnitIdx];
+        const unit = getActiveUnit();
         const box = document.getElementById('ansBox');
 
         if (!userInput) {
@@ -2401,6 +3033,17 @@
         sfxFanfare();
         startFireworksAndConfetti();
 
+        if (unit.isCustom) {
+          celebrateTitle.textContent = '🎉 직접 만든 문제 완성!';
+          celebrateDesc.innerHTML = `<b>${P_ICONS[p.id]} ${P_TITLES[p.id]} · 직접 만든 문제</b><br />${unit.total}문항을 모두 해결했어요!`;
+          celebrateNextBtn.textContent = '🔄 다시 풀기';
+          celebrateNextBtn.classList.remove('hidden');
+          celebrateNextBtn.dataset.mode = 'custom-replay';
+          celebrateListBtn.textContent = '✏️ 문제 만들기로';
+          celebrateModal.classList.add('open');
+          return;
+        }
+
         const allDone = partClosed(p);
         const nextIdx = findNextOpenUnitIdx(p, activeUnitIdx);
 
@@ -2408,6 +3051,7 @@
           celebrateTitle.textContent = '🎉 파트 완전 정복!';
           celebrateDesc.innerHTML = `<b>${P_ICONS[p.id]} ${P_TITLES[p.id]}</b>의<br />모든 소 단위(${p.total}문항)를 다 풀었어요!<br />정말 최고예요!`;
           celebrateNextBtn.classList.add('hidden');
+          celebrateNextBtn.dataset.mode = '';
           celebrateListBtn.textContent = '홈으로 돌아가기';
         } else {
           celebrateTitle.textContent = `🎉 ${unit.u} 모음 완성!`;
@@ -2415,6 +3059,7 @@
           const nextU = p.units[nextIdx].u;
           celebrateNextBtn.textContent = `다음 소 단위 (${nextU} 모음) ▶`;
           celebrateNextBtn.classList.remove('hidden');
+          celebrateNextBtn.dataset.mode = 'unit-next';
           celebrateNextBtn.dataset.nextIdx = String(nextIdx);
           celebrateListBtn.textContent = '소 단위 목록으로';
         }
@@ -2428,6 +3073,7 @@
         celebrateModal.classList.remove('open');
         activePartId = null;
         activeUnitIdx = null;
+        activeCustomUnit = null;
         userInput = '';
         isLocked = false;
         renderHome();
@@ -2450,8 +3096,69 @@
 
       // ===== 버튼 이벤트 =====
       document.getElementById('unitBackBtn').addEventListener('click', () => { sfxTap(); goHome(); });
-      document.getElementById('animBackBtn').addEventListener('click', () => { sfxTap(); openPart(activePartId); });
-      document.getElementById('gameBackBtn').addEventListener('click', () => { sfxTap(); openPart(activePartId); });
+      openCustomBtn.addEventListener('click', () => { getAudio(); sfxTap(); openCustomMaker(activePartId); });
+      document.getElementById('customBackBtn').addEventListener('click', () => { sfxTap(); openPart(activePartId); });
+
+      customAddBtn.addEventListener('click', () => {
+        const q = buildProblemFromDraft(activePartId, customDraft);
+        if (!q) return;
+        getAudio();
+        sfxCorrect();
+        customBanks[activePartId].push(q);
+        saveCustomBanks();
+        renderCustomMaker();
+      });
+
+      customNowAnimBtn.addEventListener('click', () => {
+        const q = buildProblemFromDraft(activePartId, customDraft);
+        if (!q) return;
+        getAudio();
+        sfxTap();
+        launchCustomProblems([q], true);
+      });
+
+      customNowPlayBtn.addEventListener('click', () => {
+        const q = buildProblemFromDraft(activePartId, customDraft);
+        if (!q) return;
+        getAudio();
+        sfxTap();
+        launchCustomProblems([q], false);
+      });
+
+      customClearBtn.addEventListener('click', () => {
+        if (!customBanks[activePartId].length) return;
+        sfxTap();
+        customBanks[activePartId].length = 0;
+        saveCustomBanks();
+        renderCustomMaker();
+      });
+
+      customListAnimBtn.addEventListener('click', () => {
+        const bank = customBanks[activePartId];
+        if (!bank.length) return;
+        getAudio();
+        sfxTap();
+        launchCustomProblems(bank, true);
+      });
+
+      customListPlayBtn.addEventListener('click', () => {
+        const bank = customBanks[activePartId];
+        if (!bank.length) return;
+        getAudio();
+        sfxTap();
+        launchCustomProblems(bank, false);
+      });
+
+      animBackBtn.addEventListener('click', () => {
+        sfxTap();
+        if (activeCustomUnit) openCustomMaker(activePartId);
+        else openPart(activePartId);
+      });
+      gameBackBtn.addEventListener('click', () => {
+        sfxTap();
+        if (activeCustomUnit) openCustomMaker(activePartId);
+        else openPart(activePartId);
+      });
       document.getElementById('rewatchBtn').addEventListener('click', () => { getAudio(); sfxTap(); startUnitAnimation(); });
 
       animReplayBtn.addEventListener('click', () => { getAudio(); sfxTap(); startUnitAnimation(); });
@@ -2469,12 +3176,22 @@
         sfxTap();
         stopConfetti();
         celebrateModal.classList.remove('open');
+        if (celebrateNextBtn.dataset.mode === 'custom-replay' && activeCustomUnit) {
+          launchCustomProblems(activeCustomUnit.sourceItems, false);
+          return;
+        }
         const nextIdx = Number(celebrateNextBtn.dataset.nextIdx);
         enterUnit(nextIdx);
       });
 
       celebrateListBtn.addEventListener('click', () => {
         sfxTap();
+        stopConfetti();
+        celebrateModal.classList.remove('open');
+        if (activeCustomUnit) {
+          openCustomMaker(activePartId);
+          return;
+        }
         if (activePartId !== null && partClosed(parts[activePartId])) {
           goHome();
         } else {
