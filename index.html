@@ -1592,31 +1592,35 @@
       const MOVE_DUR = 1740;
       const MOVE_PAUSE = 1000;
 
-      // 임의의 소스 슬롯 배열 -> 목적지 슬롯 배열로 블록을 모양·배열을 유지한 채 덩어리로 한 번에 이동
-      // leaveGhost: 출발 자리에 반투명 잔상 유지
+      // 임의의 소스 슬롯 배열 -> 목적지 슬롯 배열로 블록을 모양·배열을 유지한 채 한 번에 하나의 덩어리씩 이동
+      // leaveGhost: 출발 자리에 반투명 잔상 유지, keepColor: 착지 시 원래 블록 색 유지
       async function flySlotPairs(srcSlots, dstSlots, landColorCss, runId, opts = {}) {
         const chunks = buildRigidChunks(srcSlots, dstSlots);
         if (chunks.length === 0) return true;
 
         const leaveGhost = !!opts.leaveGhost;
+        const keepColor = !!opts.keepColor;
         const dur = MOVE_DUR;
         const liftY = Math.min(24, Math.max(14, window.innerHeight * 0.03));
-        const activeChunks = [];
 
-        if (runId !== animRunId) return false;
-        sfxMove();
-
-        for (const pairs of chunks) {
+        for (let ci = 0; ci < chunks.length; ci++) {
+          if (runId !== animRunId) return false;
+          const pairs = chunks[ci];
           let minL = Infinity;
           let minT = Infinity;
           let maxR = -Infinity;
           let maxB = -Infinity;
 
           for (const p of pairs) {
-            if (p.r1.left < minL) minL = p.r1.left;
-            if (p.r1.top < minT) minT = p.r1.top;
-            if (p.r1.right > maxR) maxR = p.r1.right;
-            if (p.r1.bottom > maxB) maxB = p.r1.bottom;
+            const r1 = p.srcBlock.getBoundingClientRect();
+            const r2 = p.dstSlot.getBoundingClientRect();
+            p.r1 = r1;
+            p.dx = (r2.left + (r2.width - r1.width) / 2) - r1.left;
+            p.dy = (r2.top + (r2.height - r1.height) / 2) - r1.top;
+            if (r1.left < minL) minL = r1.left;
+            if (r1.top < minT) minT = r1.top;
+            if (r1.right > maxR) maxR = r1.right;
+            if (r1.bottom > maxB) maxB = r1.bottom;
           }
 
           const chunkEl = document.createElement('div');
@@ -1626,8 +1630,10 @@
           chunkEl.style.width = (maxR - minL) + 'px';
           chunkEl.style.height = (maxB - minT) + 'px';
 
+          const pairColors = [];
           for (const p of pairs) {
             const flyCol = p.srcBlock.style.backgroundColor || landColorCss;
+            pairColors.push(flyCol);
             if (leaveGhost) {
               p.srcBlock.classList.add('ghost');
             } else {
@@ -1645,6 +1651,7 @@
           }
 
           document.body.appendChild(chunkEl);
+          sfxMove();
 
           const dx = pairs[0].dx;
           const dy = pairs[0].dy;
@@ -1658,21 +1665,85 @@
             fill: 'forwards'
           });
 
-          activeChunks.push({ chunkEl, pairs });
-        }
-
-        if (!(await waitAnim(dur + 40, runId))) return false;
-        activeChunks.forEach(({ chunkEl, pairs }) => {
-          pairs.forEach(({ srcSlot, dstSlot }) => {
+          if (!(await waitAnim(dur + 40, runId))) return false;
+          pairs.forEach(({ srcSlot, dstSlot }, idx) => {
             if (!leaveGhost) srcSlot.innerHTML = '';
             const landed = document.createElement('div');
             landed.className = 'block';
-            landed.style.backgroundColor = landColorCss;
+            landed.style.backgroundColor = keepColor ? pairColors[idx] : landColorCss;
             dstSlot.innerHTML = '';
             dstSlot.appendChild(landed);
           });
           chunkEl.remove();
-        });
+
+          if (ci < chunks.length - 1) {
+            sfxStepDone();
+            if (!(await waitAnim(MOVE_PAUSE, runId))) return false;
+          }
+        }
+        return runId === animRunId;
+      }
+
+      // 앞쪽 taken개가 빠진 뒤 남은 블록(taken..total-1)을 앞쪽(0..rem-1)으로 매 스텝 1개 단일 덩어리씩 정리
+      async function tidyRemainderSlots(allSlots, taken, total, remColor, extraFrame, runId) {
+        const rem = total - taken;
+        if (rem <= 0) return true;
+
+        const sliceSlots = (from, count) => {
+          const arr = [];
+          for (let i = 0; i < count; i++) arr.push(allSlots[from + i]);
+          return arr;
+        };
+
+        const steps = [];
+        if (total <= 10) {
+          if (taken < 5 && total > 5) {
+            // 1열 위쪽과 2열 아래쪽에 나뉜 경우: 2열 덩어리를 1열 아래로 → 1열 위쪽 덩어리를 그 위로
+            const p2 = total - 5;
+            const p1 = 5 - taken;
+            steps.push({ src: sliceSlots(5, p2), dst: sliceSlots(0, p2) });
+            steps.push({ src: sliceSlots(taken, p1), dst: sliceSlots(p2, p1) });
+          } else {
+            steps.push({ src: sliceSlots(taken, rem), dst: sliceSlots(0, rem) });
+          }
+        } else {
+          // 두 번째 10칸판 전체를 먼저 단일 덩어리로 첫 번째 판 앞쪽에 배치
+          const n2 = total - 10;
+          const n1 = 10 - taken;
+          steps.push({ src: sliceSlots(10, n2), dst: sliceSlots(0, n2), ghostExtraAfter: true });
+
+          if (n2 < 5 && rem > 5) {
+            // 첫 번째 판 2열에 남은 블록이 1열 빈 칸과 2열에 나뉘어 들어가야 하는 경우: 2단계 단일 덩어리 정리
+            const gap = 5 - n2;
+            const col2Need = rem - 5;
+            steps.push({ src: sliceSlots(10 - gap, gap), dst: sliceSlots(n2, gap) });
+            steps.push({ src: sliceSlots(taken, col2Need), dst: sliceSlots(5, col2Need) });
+          } else {
+            steps.push({ src: sliceSlots(taken, n1), dst: sliceSlots(n2, n1) });
+          }
+        }
+
+        for (let si = 0; si < steps.length; si++) {
+          const st = steps[si];
+          if (!(await flySlotPairs(st.src, st.dst, remColor, runId, { leaveGhost: true, keepColor: true }))) {
+            return false;
+          }
+          if (st.ghostExtraAfter && extraFrame) {
+            extraFrame.classList.add('is-ghost');
+          }
+          sfxStepDone();
+          if (si < steps.length - 1) {
+            if (!(await waitAnim(MOVE_PAUSE, runId))) return false;
+          }
+        }
+
+        // 정리가 끝난 남은 rem개 실선 블록을 해당 숫자 색상으로 통일
+        for (let i = 0; i < rem; i++) {
+          const b = allSlots[i].firstElementChild;
+          if (b && !b.classList.contains('ghost')) {
+            b.style.backgroundColor = remColor;
+          }
+        }
         return runId === animRunId;
       }
 
@@ -1868,17 +1939,9 @@
           sfxStepDone();
           if (!(await waitAnim(MOVE_PAUSE, runId))) return false;
 
-          // 정리 단계: 남은 b개(a..c-1)를 앞쪽(0..b-1)으로 덩어리 이동해 깔끔하게 정리
+          // 정리 단계: 남은 b개(a..c-1)를 앞쪽(0..b-1)으로 매 스텝 단일 덩어리씩 깔끔하게 정리
           animHint.textContent = `남은 ${b}개를 깔끔하게 정리해요!`;
-          const tidySrc = [];
-          const tidyDst = [];
-          for (let i = 0; i < b; i++) {
-            tidySrc.push(boxC.slots[a + i]);
-            tidyDst.push(boxC.slots[i]);
-          }
-          if (!(await flySlotPairs(tidySrc, tidyDst, blockColor(b), runId, { leaveGhost: true }))) return false;
-          if (boxC.f2) boxC.f2.classList.add('is-ghost');
-          sfxStepDone();
+          if (!(await tidyRemainderSlots(boxC.slots, a, c, blockColor(b), boxC.f2, runId))) return false;
 
           // 1초 대기 후 ? 자리로 단일 덩어리 이동
           animHint.textContent = `남은 ${b}개를 ? 자리로 옮겨요!`;
@@ -2006,17 +2069,9 @@
           sfxStepDone();
           if (!(await waitAnim(MOVE_PAUSE, runId))) return false;
 
-          // 정리 단계: 남은 d개(c..sum-1)를 앞쪽(0..d-1)으로 덩어리 이동해 깔끔하게 정리
+          // 정리 단계: 남은 d개(c..sum-1)를 앞쪽(0..d-1)으로 매 스텝 단일 덩어리씩 깔끔하게 정리
           animHint.textContent = `남은 ${d}개를 깔끔하게 정리해요!`;
-          const tidyGiveSrc = [];
-          const tidyGiveDst = [];
-          for (let i = 0; i < d; i++) {
-            tidyGiveSrc.push(fullAll[c + i]);
-            tidyGiveDst.push(fullAll[i]);
-          }
-          if (!(await flySlotPairs(tidyGiveSrc, tidyGiveDst, blockColor(d), runId, { leaveGhost: true }))) return false;
-          if (sum > 10) remBox.f1.classList.add('is-ghost');
-          sfxStepDone();
+          if (!(await tidyRemainderSlots(fullAll, c, sum, blockColor(d), sum > 10 ? remBox.f1 : null, runId))) return false;
 
           // 1초 대기 후 ? 자리로 단일 덩어리 이동
           animHint.textContent = `남은 ${d}개를 ? 자리로 옮겨요!`;
