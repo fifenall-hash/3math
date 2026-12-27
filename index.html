@@ -457,6 +457,7 @@
       width: 100%;
       height: 100%;
       position: relative;
+      z-index: 2;
       overflow: visible;
       border-radius: clamp(4px, 0.8vh, 8px);
       border: 1.5px solid rgba(0, 0, 0, 0.18);
@@ -464,6 +465,12 @@
         inset 0 2px 3px rgba(255, 255, 255, 0.48),
         inset 0 -2px 3px rgba(0, 0, 0, 0.24);
       transition: background-color 0.32s ease, transform 0.25s ease, opacity 0.2s ease;
+    }
+    .block.ghost-base {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
     }
     .nb-face {
       position: absolute;
@@ -490,6 +497,9 @@
     .nb-face-10.ghost {
       opacity: 0.14;
       filter: saturate(0.5);
+    }
+    .nb-face-10.ghost-base {
+      z-index: 1;
     }
     .nb-pip {
       position: absolute;
@@ -2299,12 +2309,45 @@
         }
       }
 
+      const getLiveBlock = (slot) => (slot ? slot.querySelector('.block:not(.ghost-base)') : null);
+
+      function setLiveBlock(slot, blockEl) {
+        if (!slot) return;
+        slot.querySelectorAll('.block:not(.ghost-base)').forEach((el) => el.remove());
+        if (blockEl) slot.appendChild(blockEl);
+      }
+
+      // 완성된 프레임의 블록·외형을 영구 배경 잔상(.ghost-base)으로 고정 저장
+      function installGhostBase(frameEl, slots, count) {
+        if (!frameEl || count <= 0) return;
+        frameEl.querySelectorAll('.nb-face-10.ghost-base').forEach((el) => el.remove());
+        slots.forEach((slot) => {
+          slot.querySelectorAll('.block.ghost-base').forEach((el) => el.remove());
+        });
+
+        for (let i = 0; i < count; i++) {
+          const live = getLiveBlock(slots[i]);
+          if (!live) continue;
+          const gb = live.cloneNode(true);
+          gb.classList.remove('pop');
+          gb.classList.add('ghost', 'ghost-base');
+          slots[i].insertBefore(gb, slots[i].firstChild);
+        }
+
+        const liveFace10 = frameEl.querySelector('.nb-face-10:not(.ghost-base)');
+        if (liveFace10) {
+          const gf = liveFace10.cloneNode(true);
+          gf.classList.add('ghost', 'ghost-base');
+          frameEl.appendChild(gf);
+        }
+      }
+
       // 10칸판에 숫자 1~10의 넘버블록스 캐릭터 외형 부여 (6은 주사위 점, 10은 상단 2칸 쌍별 눈)
       function decorateFrameNumberblock(frameEl, slots, count, ghost = false) {
         if (!frameEl) return;
-        frameEl.querySelectorAll('.nb-face-10').forEach((el) => el.remove());
+        frameEl.querySelectorAll('.nb-face-10:not(.ghost-base)').forEach((el) => el.remove());
         slots.forEach((slot) => {
-          const b = slot.firstElementChild;
+          const b = getLiveBlock(slot);
           if (!b) return;
           b.querySelectorAll('.nb-face, .nb-pip').forEach((el) => el.remove());
         });
@@ -2323,7 +2366,7 @@
         }
 
         const faceIdx = Math.min(count, 5) - 1;
-        const faceBlock = slots[faceIdx] && slots[faceIdx].firstElementChild;
+        const faceBlock = getLiveBlock(slots[faceIdx]);
         if (faceBlock) {
           faceBlock.insertAdjacentHTML('beforeend', getNumberblockFaceSvg(count));
         }
@@ -2331,7 +2374,7 @@
         if (count === 6) {
           for (let i = 0; i < 6; i++) {
             if (i === faceIdx) continue;
-            const b = slots[i] && slots[i].firstElementChild;
+            const b = getLiveBlock(slots[i]);
             if (b) {
               const pip = document.createElement('span');
               pip.className = 'nb-pip';
@@ -2346,9 +2389,11 @@
         const pop = !!opts.pop;
         const label = opts.label !== undefined ? opts.label : String(count);
 
+        box.f1.querySelectorAll('.nb-face-10').forEach((el) => el.remove());
         box.f1.classList.toggle('is-ghost', ghost);
         box.f1.classList.toggle('is-ten', !ghost && count >= 10);
         if (box.f2) {
+          box.f2.querySelectorAll('.nb-face-10').forEach((el) => el.remove());
           box.f2.classList.toggle('is-ghost', ghost);
           box.f2.classList.toggle('hidden', count <= 10 && !opts.keepSecond);
         }
@@ -2399,7 +2444,7 @@
         box.f1.classList.toggle('is-ghost', ghost);
         box.f1.classList.toggle('is-ten', !ghost && count === 10);
         box.slots1.forEach((slot, idx) => {
-          const b = slot.firstElementChild;
+          const b = getLiveBlock(slot);
           if (b && idx < count) {
             b.classList.toggle('ghost', ghost);
             b.style.backgroundColor = col;
@@ -2471,7 +2516,7 @@
         const dArr = dstSlots.slice(0, count);
 
         const makePair = (srcSlot, dstSlot) => {
-          const srcBlock = srcSlot.firstElementChild;
+          const srcBlock = getLiveBlock(srcSlot);
           if (!srcBlock) return null;
           const r1 = srcBlock.getBoundingClientRect();
           const r2 = dstSlot.getBoundingClientRect();
@@ -2634,9 +2679,11 @@
             pairColors.push(flyCol);
             pairInners.push(inner);
             if (p.srcSlot.parentElement) touchedFrames.add(p.srcSlot.parentElement);
-            if (leaveGhost) {
+            const hasGhostBase = !!p.srcSlot.querySelector('.block.ghost-base');
+            if (leaveGhost && !hasGhostBase) {
               p.srcBlock.classList.add('ghost');
             } else {
+              // 영구 배경 잔상(.ghost-base)이 있으면 출발 블록만 숨겨 원래 잔상이 그대로 드러나게 함
               p.srcBlock.style.opacity = '0';
             }
 
@@ -2650,9 +2697,9 @@
             if (inner) b.innerHTML = inner;
             chunkEl.appendChild(b);
           }
-          // 10칸판에서 블록이 빠져나갈 때 상단 10 얼굴 오버레이 제거
+          // 10칸판에서 블록이 빠져나갈 때 상단 실선 10 얼굴 오버레이만 제거 (배경 잔상은 유지)
           touchedFrames.forEach((fr) => {
-            fr.querySelectorAll('.nb-face-10').forEach((el) => el.remove());
+            fr.querySelectorAll('.nb-face-10:not(.ghost-base)').forEach((el) => el.remove());
           });
 
           document.body.appendChild(chunkEl);
@@ -2671,14 +2718,16 @@
           });
 
           if (!(await waitAnim(dur + 40, runId))) return false;
-          pairs.forEach(({ srcSlot, dstSlot }, idx) => {
-            if (!leaveGhost) srcSlot.innerHTML = '';
+          pairs.forEach(({ srcSlot, srcBlock, dstSlot }, idx) => {
+            const hasGhostBase = !!srcSlot.querySelector('.block.ghost-base');
+            if (!leaveGhost || hasGhostBase) {
+              if (srcBlock && srcBlock.parentElement === srcSlot) srcBlock.remove();
+            }
             const landed = document.createElement('div');
             landed.className = 'block';
             landed.style.backgroundColor = keepColor ? pairColors[idx] : landColorCss;
             if (keepColor && pairInners[idx]) landed.innerHTML = pairInners[idx];
-            dstSlot.innerHTML = '';
-            dstSlot.appendChild(landed);
+            setLiveBlock(dstSlot, landed);
           });
           chunkEl.remove();
 
@@ -2749,9 +2798,9 @@
           }
         }
 
-        // 정리가 끝난 남은 rem개 실선 블록을 해당 숫자 색상 및 넘버블록스 외형으로 통일
+        // 정리가 끝난 남은 rem개 실선 블록을 해당 숫자 색상 및 넘버블록스 외형으로 통일 (배경 잔상은 유지)
         for (let i = 0; i < rem; i++) {
-          const b = allSlots[i].firstElementChild;
+          const b = getLiveBlock(allSlots[i]);
           if (b && !b.classList.contains('ghost')) {
             b.style.backgroundColor = remColor;
           }
@@ -2936,8 +2985,10 @@
           animHint.textContent = `${c}에서 먼저 ${a}개를 채워 볼까요?`;
 
           fillBox(boxA, a, { ghost: true, pop: true });
-          fillBox(boxQ, b, { ghost: true, label: '?', pop: true });
+          fillBox(boxQ, 0, { ghost: true, label: '?' });
           fillBox(boxC, c, { pop: true });
+          installGhostBase(boxC.f1, boxC.slots1, Math.min(c, 10));
+          if (boxC.f2 && c > 10) installGhostBase(boxC.f2, boxC.slots2, c - 10);
           if (!(await waitAnim(880, runId))) return false;
 
           // 1단계: c의 앞쪽 a개(0..a-1)를 모양 그대로 단일 덩어리로 a 자리에 이동
@@ -3025,7 +3076,7 @@
           fillBox(boxF1, x, { pop: true });
           fillBox(boxF2, y, { pop: true });
           fillBox(boxC, c, { ghost: true, pop: true });
-          fillBox(boxQ, d, { ghost: true, label: '?', pop: true });
+          fillBox(boxQ, 0, { ghost: true, label: '?' });
           if (!(await waitAnim(880, runId))) return false;
 
           // 1단계: x + y 합 연산 완료 (단일 덩어리 이동 + 필요 시 내부 정리)
@@ -3048,6 +3099,10 @@
 
           recolorBox(mainBox, mainCnt, { pulse: true });
           recolorBox(remBox, remCnt);
+
+          // 한쪽 계산이 완료된 시점(sum)의 형태·색상을 그대로 영구 잔상으로 보존
+          installGhostBase(mainBox.f1, mainBox.slots1, mainCnt);
+          if (sum > 10) installGhostBase(remBox.f1, remBox.slots1, remCnt);
 
           fullPlus.classList.add('hidden');
           if (sum <= 10) {
