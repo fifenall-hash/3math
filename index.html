@@ -456,12 +456,51 @@
     .block {
       width: 100%;
       height: 100%;
+      position: relative;
+      overflow: visible;
       border-radius: clamp(4px, 0.8vh, 8px);
       border: 1.5px solid rgba(0, 0, 0, 0.18);
       box-shadow:
         inset 0 2px 3px rgba(255, 255, 255, 0.48),
         inset 0 -2px 3px rgba(0, 0, 0, 0.24);
       transition: background-color 0.32s ease, transform 0.25s ease, opacity 0.2s ease;
+    }
+    .nb-face {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+      pointer-events: none;
+      display: block;
+      z-index: 3;
+    }
+    .nb-face-10 {
+      grid-column: 1 / 3;
+      grid-row: 1 / 2;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+      pointer-events: none;
+      display: block;
+      z-index: 4;
+      align-self: stretch;
+      justify-self: stretch;
+    }
+    .nb-face-10.ghost {
+      opacity: 0.14;
+      filter: saturate(0.5);
+    }
+    .nb-pip {
+      position: absolute;
+      width: 30%;
+      height: 30%;
+      left: 35%;
+      top: 35%;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.88);
+      border: 1.5px solid rgba(0, 60, 120, 0.48);
+      pointer-events: none;
     }
     /* 반투명(더 투명하게 처리하여 남은 실선 블록과 명확히 구분) */
     .block.ghost {
@@ -493,6 +532,7 @@
     }
     .flying-chunk-block {
       position: absolute;
+      overflow: visible;
       border-radius: clamp(4px, 0.8vh, 8px);
       border: 1.5px solid rgba(0, 0, 0, 0.18);
       box-shadow:
@@ -868,11 +908,50 @@
       box-shadow: 0 0 0 4px rgba(255, 112, 67, 0.22);
       transform: scale(1.06);
     }
+    .custom-slot.empty {
+      border-style: dashed;
+      color: var(--muted);
+      background: #FFFDF9;
+    }
     .custom-slot.qmark {
       border: 3px dashed var(--accent);
       background: #FFF8E1;
       color: var(--accent);
       cursor: default;
+    }
+
+    .custom-preview {
+      --cell: clamp(13px, min(3.3vh, 4.3vw), 24px);
+      --bgap: 2px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(5px, 1.4vw, 12px);
+      padding: clamp(6px, 1vh, 10px) 4px;
+      border-radius: 16px;
+      background: #FFFDF7;
+      border: 2px solid #F0E6D8;
+      min-height: calc(var(--cell) * 5 + 42px);
+    }
+    .custom-preview .ten-frame {
+      padding: 4px;
+      border-width: 2px;
+      border-radius: 10px;
+    }
+    .custom-preview .frame-num {
+      min-width: 28px;
+      padding: 1px 7px;
+      border-width: 2px;
+      font-size: clamp(0.72rem, 1.9vw, 0.92rem);
+    }
+    .custom-preview .arena-op {
+      font-size: clamp(1.05rem, 3vw, 1.55rem);
+    }
+    .custom-preview .arena-side {
+      gap: clamp(4px, 1vw, 8px);
+    }
+    .custom-preview .frames-pair {
+      gap: 3px;
     }
 
     .custom-toggles {
@@ -906,6 +985,7 @@
       color: var(--ok);
       min-height: 1.3em;
     }
+    .custom-status.muted { color: var(--muted); }
     .custom-status.err { color: var(--bad); }
 
     .picker-label {
@@ -1118,6 +1198,7 @@
         <div class="custom-card">
           <div id="customEqRow" class="custom-eq-row"></div>
           <div id="customToggles" class="custom-toggles"></div>
+          <div id="customPreview" class="custom-preview"></div>
           <div id="customStatus" class="custom-status"></div>
           <div id="pickerLabel" class="picker-label"></div>
           <div id="customNumPad" class="num-pad"></div>
@@ -1442,6 +1523,7 @@
       const customCountPill = document.getElementById('customCountPill');
       const customEqRow = document.getElementById('customEqRow');
       const customToggles = document.getElementById('customToggles');
+      const customPreview = document.getElementById('customPreview');
       const customStatus = document.getElementById('customStatus');
       const pickerLabel = document.getElementById('pickerLabel');
       const customNumPad = document.getElementById('customNumPad');
@@ -1632,9 +1714,9 @@
 
       // ===== 2-2. 파트별 직접 문제 만들기 화면 =====
       function defaultCustomDraft(partId) {
-        if (partId === 0) return { x: 7, y: 5, swapSide: false, activeSlot: 'x' };
-        if (partId === 1) return { a: 7, c: 12, swapAdd: false, swapSide: false, activeSlot: 'a' };
-        return { x: 8, y: 6, c: 7, swapBlank: false, swapSide: false, activeSlot: 'x' };
+        if (partId === 0) return { x: null, y: null, swapSide: false, activeSlot: 'x' };
+        if (partId === 1) return { a: null, c: null, swapAdd: false, swapSide: false, activeSlot: 'a' };
+        return { x: null, y: null, c: null, swapBlank: false, swapSide: false, activeSlot: 'x' };
       }
 
       function formatProblemText(q) {
@@ -1653,14 +1735,17 @@
 
       function buildProblemFromDraft(partId, d) {
         if (partId === 0) {
+          if (d.x === null || d.y === null) return null;
           if (d.x < 1 || d.x > 9 || d.y < 1 || d.y > 9) return null;
           return { mode: 0, x: d.x, y: d.y, swapSide: !!d.swapSide, ans: d.x + d.y };
         }
         if (partId === 1) {
+          if (d.a === null || d.c === null) return null;
           const b = d.c - d.a;
           if (d.a < 1 || d.a > 9 || b < 1 || b > 9) return null;
           return { mode: 1, a: d.a, c: d.c, ans: b, swapAdd: !!d.swapAdd, swapSide: !!d.swapSide };
         }
+        if (d.x === null || d.y === null || d.c === null) return null;
         const ans = d.x + d.y - d.c;
         if (d.x < 1 || d.x > 9 || d.y < 1 || d.y > 9 || d.c < 1 || d.c > 9 || ans < 1 || ans > 9) {
           return null;
@@ -1694,14 +1779,14 @@
         };
       }
 
-      function openCustomMaker(partId = activePartId) {
+      function openCustomMaker(partId = activePartId, opts = {}) {
         stopAnimation();
         stopConfetti();
         celebrateModal.classList.remove('open');
         activePartId = partId;
         activeUnitIdx = null;
         activeCustomUnit = null;
-        if (!customDraft || customDraft._partId !== partId) {
+        if (opts.reset || !customDraft || customDraft._partId !== partId) {
           customDraft = { ...defaultCustomDraft(partId), _partId: partId };
         }
         const p = parts[partId];
@@ -1710,6 +1795,63 @@
         document.documentElement.style.setProperty('--accent', P_COLORS[p.id]);
         renderCustomMaker();
         showScreen('custom');
+      }
+
+      function renderCustomPreview(partId, d) {
+        customPreview.innerHTML = '';
+
+        const makePreviewBox = (val, isQuestion = false, forceDouble = false) => {
+          const box = createBox(forceDouble || (val !== null && val > 10));
+          if (isQuestion) {
+            fillBox(box, 0, { ghost: true, label: '?' });
+          } else if (val === null) {
+            fillBox(box, 0, { ghost: true, label: '-' });
+          } else {
+            fillBox(box, val, { pop: true });
+          }
+          return box.wrap;
+        };
+
+        if (partId === 0) {
+          const sumSide = document.createElement('div');
+          sumSide.className = 'arena-side';
+          sumSide.append(makePreviewBox(d.x), createOp('+'), makePreviewBox(d.y));
+          if (d.swapSide) {
+            customPreview.append(makePreviewBox(null, true), createOp('=', 'eq-op-mid'), sumSide);
+          } else {
+            customPreview.append(sumSide, createOp('=', 'eq-op-mid'), makePreviewBox(null, true));
+          }
+        } else if (partId === 1) {
+          const exprSide = document.createElement('div');
+          exprSide.className = 'arena-side';
+          if (d.swapAdd) {
+            exprSide.append(makePreviewBox(null, true), createOp('+'), makePreviewBox(d.a));
+          } else {
+            exprSide.append(makePreviewBox(d.a), createOp('+'), makePreviewBox(null, true));
+          }
+          const cBox = makePreviewBox(d.c, false, d.c !== null && d.c > 10);
+          if (d.swapSide) {
+            customPreview.append(cBox, createOp('=', 'eq-op-mid'), exprSide);
+          } else {
+            customPreview.append(exprSide, createOp('=', 'eq-op-mid'), cBox);
+          }
+        } else {
+          const fullSide = document.createElement('div');
+          fullSide.className = 'arena-side';
+          fullSide.append(makePreviewBox(d.x), createOp('+'), makePreviewBox(d.y));
+          const blankSide = document.createElement('div');
+          blankSide.className = 'arena-side';
+          if (d.swapBlank) {
+            blankSide.append(makePreviewBox(null, true), createOp('+'), makePreviewBox(d.c));
+          } else {
+            blankSide.append(makePreviewBox(d.c), createOp('+'), makePreviewBox(null, true));
+          }
+          if (d.swapSide) {
+            customPreview.append(blankSide, createOp('=', 'eq-op-mid'), fullSide);
+          } else {
+            customPreview.append(fullSide, createOp('=', 'eq-op-mid'), blankSide);
+          }
+        }
       }
 
       function renderCustomMaker() {
@@ -1723,11 +1865,17 @@
         customEqRow.classList.toggle('compact', partId === 2);
 
         const makeSlotBtn = (key, val) => {
+          const isEmpty = val === null;
           const btn = document.createElement('button');
           btn.type = 'button';
-          btn.className = 'custom-slot' + (d.activeSlot === key ? ' active' : '');
-          btn.textContent = String(val);
-          btn.style.borderColor = d.activeSlot === key ? P_COLORS[partId] : blockColor(Math.min(10, Math.max(1, val)));
+          btn.className = 'custom-slot'
+            + (isEmpty ? ' empty' : '')
+            + (d.activeSlot === key ? ' active' : '');
+          btn.textContent = isEmpty ? '' : String(val);
+          btn.setAttribute('aria-label', isEmpty ? '빈 숫자 칸' : String(val));
+          btn.style.borderColor = d.activeSlot === key
+            ? P_COLORS[partId]
+            : (isEmpty ? '#D7CCC8' : blockColor(Math.min(10, Math.max(1, val))));
           btn.addEventListener('click', () => {
             sfxTap();
             d.activeSlot = key;
@@ -1799,11 +1947,22 @@
           customToggles.appendChild(qBtn);
         }
 
+        // 2-2) 입력된 숫자의 넘버블록스 미리보기 렌더링
+        renderCustomPreview(partId, d);
+
         // 3) 유효성 및 정답 미리보기
+        const hasEmpty = partId === 0
+          ? (d.x === null || d.y === null)
+          : partId === 1
+            ? (d.a === null || d.c === null)
+            : (d.x === null || d.y === null || d.c === null);
         const built = buildProblemFromDraft(partId, d);
         if (built) {
           customStatus.className = 'custom-status';
           customStatus.textContent = `완성된 식: ${formatProblemText(built)}  (정답 ${built.ans})`;
+        } else if (hasEmpty) {
+          customStatus.className = 'custom-status muted';
+          customStatus.textContent = '빈 숫자 칸을 아래 패드에서 골라 채워 주세요!';
         } else {
           customStatus.className = 'custom-status err';
           customStatus.textContent = '빈칸 정답이 1~9 사이가 되도록 숫자를 골라 주세요!';
@@ -1813,11 +1972,18 @@
         customNowPlayBtn.disabled = !built;
 
         // 4) 활성 슬롯용 숫자 선택 패드
+        const p1CMin = d.a !== null ? d.a + 1 : 2;
+        const p1CMax = d.a !== null ? d.a + 9 : 18;
+        const p1AMin = d.c !== null ? Math.max(1, d.c - 9) : 1;
+        const p1AMax = d.c !== null ? Math.min(9, d.c - 1) : 9;
+        const p2CMin = (d.x !== null && d.y !== null) ? Math.max(1, d.x + d.y - 9) : 1;
+        const p2CMax = (d.x !== null && d.y !== null) ? Math.min(9, d.x + d.y - 1) : 9;
+
         const slotLabels = partId === 0
           ? { x: '첫 번째 숫자 (1~9)', y: '두 번째 숫자 (1~9)' }
           : partId === 1
-            ? { a: '더하는 숫자 (1~9)', c: `합계 숫자 (${d.a + 1}~${d.a + 9})` }
-            : { x: '첫 번째 숫자 (1~9)', y: '두 번째 숫자 (1~9)', c: `알려진 숫자 (${Math.max(1, d.x + d.y - 9)}~${Math.min(9, d.x + d.y - 1)})` };
+            ? { a: `더하는 숫자 (${p1AMin}~${p1AMax})`, c: `합계 숫자 (${p1CMin}~${p1CMax})` }
+            : { x: '첫 번째 숫자 (1~9)', y: '두 번째 숫자 (1~9)', c: `알려진 숫자 (${p2CMin}~${p2CMax})` };
         pickerLabel.textContent = `선택 중: ${slotLabels[d.activeSlot]}`;
 
         const isSumPad = partId === 1 && d.activeSlot === 'c';
@@ -1827,15 +1993,21 @@
         const minV = isSumPad ? 2 : 1;
         const maxV = isSumPad ? 18 : 9;
         const validMin = isSumPad
-          ? d.a + 1
-          : (partId === 2 && d.activeSlot === 'c')
-            ? Math.max(1, d.x + d.y - 9)
-            : 1;
+          ? p1CMin
+          : (partId === 1 && d.activeSlot === 'a')
+            ? p1AMin
+            : (partId === 2 && d.activeSlot === 'c')
+              ? p2CMin
+              : 1;
         const validMax = isSumPad
-          ? d.a + 9
-          : (partId === 2 && d.activeSlot === 'c')
-            ? Math.min(9, d.x + d.y - 1)
-            : 9;
+          ? p1CMax
+          : (partId === 1 && d.activeSlot === 'a')
+            ? p1AMax
+            : (partId === 2 && d.activeSlot === 'c')
+              ? p2CMax
+              : 9;
+
+        const slotOrder = partId === 0 ? ['x', 'y'] : partId === 1 ? ['a', 'c'] : ['x', 'y', 'c'];
 
         for (let n = minV; n <= maxV; n++) {
           const btn = document.createElement('button');
@@ -1849,16 +2021,29 @@
           }
           btn.addEventListener('click', () => {
             sfxTap();
+            const wasEmpty = d[d.activeSlot] === null;
             d[d.activeSlot] = n;
-            // 종속 숫자가 유효 범위를 벗어나면 자동으로 가장 가까운 유효값으로 보정
-            if (partId === 1 && d.activeSlot === 'a') {
+
+            // 이미 채워진 종속 숫자가 유효 범위를 벗어나면 가장 가까운 유효값으로 자동 보정
+            if (partId === 1 && d.activeSlot === 'a' && d.c !== null) {
               if (d.c < d.a + 1) d.c = d.a + 1;
               if (d.c > d.a + 9) d.c = d.a + 9;
-            } else if (partId === 2 && (d.activeSlot === 'x' || d.activeSlot === 'y')) {
+            } else if (partId === 1 && d.activeSlot === 'c' && d.a !== null) {
+              const lo = Math.max(1, d.c - 9);
+              const hi = Math.min(9, d.c - 1);
+              if (d.a < lo) d.a = lo;
+              if (d.a > hi) d.a = hi;
+            } else if (partId === 2 && (d.activeSlot === 'x' || d.activeSlot === 'y') && d.x !== null && d.y !== null && d.c !== null) {
               const lo = Math.max(1, d.x + d.y - 9);
               const hi = Math.min(9, d.x + d.y - 1);
               if (d.c < lo) d.c = lo;
               if (d.c > hi) d.c = hi;
+            }
+
+            // 빈 칸을 방금 채웠다면 아직 비어 있는 다음 칸으로 자동 이동
+            if (wasEmpty) {
+              const nextEmpty = slotOrder.find((k) => d[k] === null);
+              if (nextEmpty) d.activeSlot = nextEmpty;
             }
             renderCustomMaker();
           });
@@ -1965,6 +2150,197 @@
         return el;
       }
 
+      // ===== 넘버블록스 캐릭터 외형 SVG (1~10, 블록 색상은 기존 BLOCK_RGB 유지) =====
+      function getNumberblockFaceSvg(n) {
+        switch (n) {
+          case 1:
+            // One: 커다란 외눈 + 귀여운 미소
+            return `<svg class="nb-face" viewBox="0 0 100 100" aria-hidden="true">
+              <circle cx="50" cy="41" r="24" fill="#FFF" stroke="#222" stroke-width="4.5"/>
+              <circle cx="50" cy="42" r="11.5" fill="#1A1A1A"/>
+              <circle cx="44" cy="36" r="4.5" fill="#FFF"/>
+              <ellipse cx="22" cy="66" rx="7" ry="4.5" fill="rgba(255,255,255,0.28)"/>
+              <ellipse cx="78" cy="66" rx="7" ry="4.5" fill="rgba(255,255,255,0.28)"/>
+              <path d="M 33 72 Q 50 88 67 72" fill="none" stroke="#222" stroke-width="5.5" stroke-linecap="round"/>
+            </svg>`;
+          case 2:
+            // Two: 트레이드마크 보라색 안경 + 환한 미소
+            return `<svg class="nb-face" viewBox="0 0 100 100" aria-hidden="true">
+              <circle cx="31" cy="42" r="13.5" fill="#FFF" stroke="#222" stroke-width="3"/>
+              <circle cx="69" cy="42" r="13.5" fill="#FFF" stroke="#222" stroke-width="3"/>
+              <circle cx="32" cy="43" r="6.5" fill="#1A1A1A"/>
+              <circle cx="68" cy="43" r="6.5" fill="#1A1A1A"/>
+              <circle cx="29" cy="39" r="2.6" fill="#FFF"/>
+              <circle cx="65" cy="39" r="2.6" fill="#FFF"/>
+              <rect x="12" y="25" width="35" height="33" rx="9" fill="none" stroke="#6A1B9A" stroke-width="6.5"/>
+              <rect x="53" y="25" width="35" height="33" rx="9" fill="none" stroke="#6A1B9A" stroke-width="6.5"/>
+              <line x1="47" y1="40" x2="53" y2="40" stroke="#6A1B9A" stroke-width="6.5"/>
+              <line x1="4" y1="38" x2="12" y2="38" stroke="#6A1B9A" stroke-width="5.5" stroke-linecap="round"/>
+              <line x1="88" y1="38" x2="96" y2="38" stroke="#6A1B9A" stroke-width="5.5" stroke-linecap="round"/>
+              <path d="M 34 73 Q 50 88 66 73" fill="none" stroke="#222" stroke-width="5.5" stroke-linecap="round"/>
+            </svg>`;
+          case 3:
+            // Three: 3꼭지 광대 왕관 + 빨간 눈매 + 활짝 웃는 입
+            return `<svg class="nb-face" viewBox="0 0 100 100" aria-hidden="true">
+              <path d="M 18 4 L 22 -16 L 38 1 L 50 -22 L 62 1 L 78 -16 L 82 4 Z" fill="#D32F2F" stroke="#5D0E0E" stroke-width="3" stroke-linejoin="round"/>
+              <circle cx="22" cy="-16" r="5" fill="#FF5252" stroke="#5D0E0E" stroke-width="2"/>
+              <circle cx="50" cy="-22" r="5.5" fill="#FF5252" stroke="#5D0E0E" stroke-width="2"/>
+              <circle cx="78" cy="-16" r="5" fill="#FF5252" stroke="#5D0E0E" stroke-width="2"/>
+              <path d="M 16 32 Q 32 20 46 34" fill="none" stroke="#C62828" stroke-width="6.5" stroke-linecap="round"/>
+              <path d="M 54 34 Q 68 20 84 32" fill="none" stroke="#C62828" stroke-width="6.5" stroke-linecap="round"/>
+              <circle cx="32" cy="46" r="13.5" fill="#FFF" stroke="#8E0000" stroke-width="3.5"/>
+              <circle cx="68" cy="46" r="13.5" fill="#FFF" stroke="#8E0000" stroke-width="3.5"/>
+              <circle cx="33" cy="47" r="6.5" fill="#1A1A1A"/>
+              <circle cx="67" cy="47" r="6.5" fill="#1A1A1A"/>
+              <circle cx="30" cy="43" r="2.6" fill="#FFF"/>
+              <circle cx="64" cy="43" r="2.6" fill="#FFF"/>
+              <path d="M 28 69 Q 50 93 72 69 Z" fill="#8E0000" stroke="#4A0000" stroke-width="3" stroke-linejoin="round"/>
+              <path d="M 33 71 L 67 71 Q 50 77 33 71 Z" fill="#FFF"/>
+            </svg>`;
+          case 4:
+            // Four: 네모난 눈 + 두꺼운 네모 눈썹 + 네모 미소
+            return `<svg class="nb-face" viewBox="0 0 100 100" aria-hidden="true">
+              <rect x="16" y="16" width="28" height="9.5" rx="3" fill="#1B5E20"/>
+              <rect x="56" y="16" width="28" height="9.5" rx="3" fill="#1B5E20"/>
+              <rect x="19" y="29" width="24" height="24" rx="4.5" fill="#FFF" stroke="#1B5E20" stroke-width="4"/>
+              <rect x="57" y="29" width="24" height="24" rx="4.5" fill="#FFF" stroke="#1B5E20" stroke-width="4"/>
+              <rect x="26" y="36" width="11" height="11" rx="2" fill="#1A1A1A"/>
+              <rect x="63" y="36" width="11" height="11" rx="2" fill="#1A1A1A"/>
+              <rect x="27" y="37" width="4" height="4" rx="1" fill="#FFF"/>
+              <rect x="64" y="37" width="4" height="4" rx="1" fill="#FFF"/>
+              <path d="M 28 69 Q 50 88 72 69 Z" fill="#FFF" stroke="#1B5E20" stroke-width="4" stroke-linejoin="round"/>
+            </svg>`;
+          case 5:
+            // Five: 한쪽 눈을 감싼 큰 별 무늬 + 록스타 미소
+            return `<svg class="nb-face" viewBox="0 0 100 100" aria-hidden="true">
+              <polygon points="69,14 75,30 92,30 79,41 84,58 69,48 54,58 59,41 46,30 63,30" fill="#1565C0" stroke="#0D47A1" stroke-width="3" stroke-linejoin="round"/>
+              <circle cx="30" cy="43" r="13.5" fill="#FFF" stroke="#0D47A1" stroke-width="3.5"/>
+              <circle cx="69" cy="40" r="11.5" fill="#FFF" stroke="#0D47A1" stroke-width="3"/>
+              <circle cx="31" cy="44" r="6.5" fill="#1A1A1A"/>
+              <circle cx="69" cy="41" r="5.5" fill="#1A1A1A"/>
+              <circle cx="28" cy="40" r="2.6" fill="#FFF"/>
+              <circle cx="66" cy="38" r="2.3" fill="#FFF"/>
+              <line x1="16" y1="33" x2="21" y2="36" stroke="#0D47A1" stroke-width="3.5" stroke-linecap="round"/>
+              <line x1="20" y1="26" x2="24" y2="31" stroke="#0D47A1" stroke-width="3.5" stroke-linecap="round"/>
+              <path d="M 30 68 Q 50 91 70 68 Z" fill="#AD1457" stroke="#0D47A1" stroke-width="3" stroke-linejoin="round"/>
+              <path d="M 35 70 L 65 70 Q 50 76 35 70 Z" fill="#FFF"/>
+            </svg>`;
+          case 6:
+            // Six: 속눈썹이 예쁜 큰 눈 + 미소 (다른 블록에 주사위 점 포함)
+            return `<svg class="nb-face" viewBox="0 0 100 100" aria-hidden="true">
+              <line x1="14" y1="33" x2="22" y2="37" stroke="#0D2B52" stroke-width="4" stroke-linecap="round"/>
+              <line x1="19" y1="25" x2="25" y2="32" stroke="#0D2B52" stroke-width="4" stroke-linecap="round"/>
+              <line x1="86" y1="33" x2="78" y2="37" stroke="#0D2B52" stroke-width="4" stroke-linecap="round"/>
+              <line x1="81" y1="25" x2="75" y2="32" stroke="#0D2B52" stroke-width="4" stroke-linecap="round"/>
+              <circle cx="33" cy="44" r="14" fill="#FFF" stroke="#0D2B52" stroke-width="3.5"/>
+              <circle cx="67" cy="44" r="14" fill="#FFF" stroke="#0D2B52" stroke-width="3.5"/>
+              <circle cx="34" cy="45" r="6.8" fill="#1A1A1A"/>
+              <circle cx="66" cy="45" r="6.8" fill="#1A1A1A"/>
+              <circle cx="31" cy="41" r="2.8" fill="#FFF"/>
+              <circle cx="63" cy="41" r="2.8" fill="#FFF"/>
+              <path d="M 32 71 Q 50 88 68 71" fill="none" stroke="#0D2B52" stroke-width="5.5" stroke-linecap="round"/>
+            </svg>`;
+          case 7:
+            // Seven: 머리 위 뾰족 깃 + 행운의 큰 눈과 환한 미소
+            return `<svg class="nb-face" viewBox="0 0 100 100" aria-hidden="true">
+              <path d="M 34 4 Q 38 -15 49 -3 Q 56 -20 65 -2 Q 73 -13 73 4 Z" fill="#90CAF9" stroke="#0D47A1" stroke-width="3" stroke-linejoin="round"/>
+              <path d="M 20 26 Q 32 18 43 25" fill="none" stroke="#FFF" stroke-width="4.5" stroke-linecap="round"/>
+              <path d="M 57 25 Q 68 18 80 26" fill="none" stroke="#FFF" stroke-width="4.5" stroke-linecap="round"/>
+              <circle cx="33" cy="45" r="14" fill="#FFF" stroke="#111" stroke-width="3.5"/>
+              <circle cx="67" cy="45" r="14" fill="#FFF" stroke="#111" stroke-width="3.5"/>
+              <circle cx="34" cy="46" r="6.8" fill="#1A1A1A"/>
+              <circle cx="66" cy="46" r="6.8" fill="#1A1A1A"/>
+              <circle cx="31" cy="42" r="2.8" fill="#FFF"/>
+              <circle cx="63" cy="42" r="2.8" fill="#FFF"/>
+              <path d="M 28 69 Q 50 90 72 69 Z" fill="#FFF" stroke="#111" stroke-width="3.5" stroke-linejoin="round"/>
+            </svg>`;
+          case 8:
+            // Eight (Octoblock): 슈퍼히어로 가면(도미노 마스크) + 자신감 넘치는 미소
+            return `<svg class="nb-face" viewBox="0 0 100 100" aria-hidden="true">
+              <path d="M 8 36 Q 26 20 50 31 Q 74 20 92 36 Q 89 58 68 57 Q 55 56 50 48 Q 45 56 32 57 Q 11 58 8 36 Z" fill="#311B92" stroke="#FFF" stroke-width="3.2" stroke-linejoin="round"/>
+              <ellipse cx="31" cy="42" rx="12" ry="11" fill="#FFF"/>
+              <ellipse cx="69" cy="42" rx="12" ry="11" fill="#FFF"/>
+              <circle cx="32" cy="43" r="6" fill="#1A1A1A"/>
+              <circle cx="68" cy="43" r="6" fill="#1A1A1A"/>
+              <circle cx="29" cy="40" r="2.4" fill="#FFF"/>
+              <circle cx="65" cy="40" r="2.4" fill="#FFF"/>
+              <path d="M 29 70 Q 50 89 71 70 Z" fill="#FFF" stroke="#280659" stroke-width="3.8" stroke-linejoin="round"/>
+            </svg>`;
+          case 9:
+            // Nine: 짙고 표현력 있는 눈썹 + 동그란 눈 + 귀여운 코와 미소
+            return `<svg class="nb-face" viewBox="0 0 100 100" aria-hidden="true">
+              <path d="M 15 26 Q 31 15 44 25" fill="none" stroke="#263238" stroke-width="8" stroke-linecap="round"/>
+              <path d="M 56 25 Q 69 15 85 26" fill="none" stroke="#263238" stroke-width="8" stroke-linecap="round"/>
+              <circle cx="32" cy="47" r="14" fill="#FFF" stroke="#263238" stroke-width="3.5"/>
+              <circle cx="68" cy="47" r="14" fill="#FFF" stroke="#263238" stroke-width="3.5"/>
+              <circle cx="33" cy="48" r="6.8" fill="#1A1A1A"/>
+              <circle cx="67" cy="48" r="6.8" fill="#1A1A1A"/>
+              <circle cx="30" cy="44" r="2.8" fill="#FFF"/>
+              <circle cx="64" cy="44" r="2.8" fill="#FFF"/>
+              <circle cx="50" cy="59" r="3.5" fill="#263238"/>
+              <path d="M 33 74 Q 50 87 67 74" fill="none" stroke="#263238" stroke-width="5.5" stroke-linecap="round"/>
+            </svg>`;
+          case 10:
+            // Ten: 로켓 텐의 트레이드마크 쌍별 눈(양쪽 5각 별 프레임) + 환한 미소
+            return `<svg class="nb-face-10" viewBox="0 0 200 100" aria-hidden="true">
+              <polygon points="50,8 61,32 88,34 67,51 74,77 50,62 26,77 33,51 12,34 39,32" fill="#FFF" stroke="#8E0000" stroke-width="4" stroke-linejoin="round"/>
+              <polygon points="150,8 161,32 188,34 167,51 174,77 150,62 126,77 133,51 112,34 139,32" fill="#FFF" stroke="#8E0000" stroke-width="4" stroke-linejoin="round"/>
+              <circle cx="50" cy="47" r="12" fill="#FFF" stroke="#B71C1C" stroke-width="2.5"/>
+              <circle cx="150" cy="47" r="12" fill="#FFF" stroke="#B71C1C" stroke-width="2.5"/>
+              <circle cx="51" cy="48" r="6.8" fill="#1A1A1A"/>
+              <circle cx="149" cy="48" r="6.8" fill="#1A1A1A"/>
+              <circle cx="48" cy="44" r="2.6" fill="#FFF"/>
+              <circle cx="146" cy="44" r="2.6" fill="#FFF"/>
+              <path d="M 76 74 Q 100 94 124 74" fill="none" stroke="#FFF" stroke-width="9" stroke-linecap="round"/>
+              <path d="M 78 74 Q 100 91 122 74" fill="none" stroke="#7F0000" stroke-width="4.5" stroke-linecap="round"/>
+            </svg>`;
+          default:
+            return '';
+        }
+      }
+
+      // 10칸판에 숫자 1~10의 넘버블록스 캐릭터 외형 부여 (6은 주사위 점, 10은 상단 2칸 쌍별 눈)
+      function decorateFrameNumberblock(frameEl, slots, count, ghost = false) {
+        if (!frameEl) return;
+        frameEl.querySelectorAll('.nb-face-10').forEach((el) => el.remove());
+        slots.forEach((slot) => {
+          const b = slot.firstElementChild;
+          if (!b) return;
+          b.querySelectorAll('.nb-face, .nb-pip').forEach((el) => el.remove());
+        });
+
+        if (count <= 0) return;
+
+        if (count >= 10) {
+          const tmp = document.createElement('div');
+          tmp.innerHTML = getNumberblockFaceSvg(10);
+          const svg = tmp.firstElementChild;
+          if (svg) {
+            if (ghost) svg.classList.add('ghost');
+            frameEl.appendChild(svg);
+          }
+          return;
+        }
+
+        const faceIdx = Math.min(count, 5) - 1;
+        const faceBlock = slots[faceIdx] && slots[faceIdx].firstElementChild;
+        if (faceBlock) {
+          faceBlock.insertAdjacentHTML('beforeend', getNumberblockFaceSvg(count));
+        }
+
+        if (count === 6) {
+          for (let i = 0; i < 6; i++) {
+            if (i === faceIdx) continue;
+            const b = slots[i] && slots[i].firstElementChild;
+            if (b) {
+              const pip = document.createElement('span');
+              pip.className = 'nb-pip';
+              b.appendChild(pip);
+            }
+          }
+        }
+      }
+
       function fillBox(box, count, opts = {}) {
         const ghost = !!opts.ghost;
         const pop = !!opts.pop;
@@ -2002,6 +2378,11 @@
           }
         });
 
+        decorateFrameNumberblock(box.f1, box.slots1, c1Count, ghost);
+        if (box.f2) {
+          decorateFrameNumberblock(box.f2, box.slots2, c2Count, ghost);
+        }
+
         box.numEl.textContent = label;
         box.numEl.classList.toggle('is-ghost', ghost);
         box.numEl.style.borderColor = count > 0 ? col1 : '#D7CCC8';
@@ -2024,6 +2405,7 @@
             b.style.backgroundColor = col;
           }
         });
+        decorateFrameNumberblock(box.f1, box.slots1, Math.min(count, 10), ghost);
         if (opts.label !== undefined) box.numEl.textContent = opts.label;
         else box.numEl.textContent = String(count);
         box.numEl.classList.toggle('is-ghost', ghost);
@@ -2244,9 +2626,14 @@
           chunkEl.style.height = (maxB - minT) + 'px';
 
           const pairColors = [];
+          const pairInners = [];
+          const touchedFrames = new Set();
           for (const p of pairs) {
             const flyCol = p.srcBlock.style.backgroundColor || landColorCss;
+            const inner = p.srcBlock.innerHTML;
             pairColors.push(flyCol);
+            pairInners.push(inner);
+            if (p.srcSlot.parentElement) touchedFrames.add(p.srcSlot.parentElement);
             if (leaveGhost) {
               p.srcBlock.classList.add('ghost');
             } else {
@@ -2260,8 +2647,13 @@
             b.style.width = p.r1.width + 'px';
             b.style.height = p.r1.height + 'px';
             b.style.backgroundColor = flyCol;
+            if (inner) b.innerHTML = inner;
             chunkEl.appendChild(b);
           }
+          // 10칸판에서 블록이 빠져나갈 때 상단 10 얼굴 오버레이 제거
+          touchedFrames.forEach((fr) => {
+            fr.querySelectorAll('.nb-face-10').forEach((el) => el.remove());
+          });
 
           document.body.appendChild(chunkEl);
           sfxMove();
@@ -2284,6 +2676,7 @@
             const landed = document.createElement('div');
             landed.className = 'block';
             landed.style.backgroundColor = keepColor ? pairColors[idx] : landColorCss;
+            if (keepColor && pairInners[idx]) landed.innerHTML = pairInners[idx];
             dstSlot.innerHTML = '';
             dstSlot.appendChild(landed);
           });
@@ -2356,12 +2749,16 @@
           }
         }
 
-        // 정리가 끝난 남은 rem개 실선 블록을 해당 숫자 색상으로 통일
+        // 정리가 끝난 남은 rem개 실선 블록을 해당 숫자 색상 및 넘버블록스 외형으로 통일
         for (let i = 0; i < rem; i++) {
           const b = allSlots[i].firstElementChild;
           if (b && !b.classList.contains('ghost')) {
             b.style.backgroundColor = remColor;
           }
+        }
+        const mainFrame = allSlots[0] && allSlots[0].parentElement;
+        if (mainFrame) {
+          decorateFrameNumberblock(mainFrame, allSlots.slice(0, Math.min(allSlots.length, 10)), rem, false);
         }
         return runId === animRunId;
       }
@@ -3096,7 +3493,7 @@
 
       // ===== 버튼 이벤트 =====
       document.getElementById('unitBackBtn').addEventListener('click', () => { sfxTap(); goHome(); });
-      openCustomBtn.addEventListener('click', () => { getAudio(); sfxTap(); openCustomMaker(activePartId); });
+      openCustomBtn.addEventListener('click', () => { getAudio(); sfxTap(); openCustomMaker(activePartId, { reset: true }); });
       document.getElementById('customBackBtn').addEventListener('click', () => { sfxTap(); openPart(activePartId); });
 
       customAddBtn.addEventListener('click', () => {
